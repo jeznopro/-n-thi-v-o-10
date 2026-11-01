@@ -126,17 +126,6 @@ def build_exam_docx(output_path, title, subtitle, questions_data):
             width_in = q.get('image_width', Inches(3.2))
             p_img.add_run().add_picture(q['image_path'], width=width_in)
 
-            # Add markdown image tag so Mammoth text extractor captures it for web import
-            if 'image_tag' in q:
-                p_tag = doc.add_paragraph()
-                p_tag.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                p_tag.paragraph_format.space_after = Pt(4)
-                r_tag = p_tag.add_run(q['image_tag'])
-                r_tag.font.name = 'Times New Roman'
-                r_tag.font.size = Pt(9.5)
-                r_tag.italic = True
-                r_tag.font.color.rgb = RGBColor(100, 116, 139)
-
     # 6. End of exam
     p_end = doc.add_paragraph()
     p_end.alignment = WD_ALIGN_PARAGRAPH.CENTER
