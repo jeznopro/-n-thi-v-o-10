@@ -122,20 +122,20 @@ async function openAiSettingsModal() {
             <div id="ai-provider-help" style="margin-top: 6px; font-size: 0.825rem; color: #475569; line-height: 1.5; background: #f8fafc; padding: 10px 12px; border-radius: 6px; border-left: 3px solid #7c3aed;"></div>
           </div>
 
-          <!-- 2. Nhập API Key (nếu cần) -->
+          <!-- 2. Nhập API Key (hỗ trợ nhiều key tự xoay vòng) -->
           <div class="form-group" id="ai-key-group">
             <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-              <span>2. API Key: <span class="req">*</span></span>
+              <span>2. Danh sách API Key (Tự động chuyển key khi hết lượt): <span class="req">*</span></span>
               <a id="ai-key-link" href="#" target="_blank" rel="noopener noreferrer" style="font-size: 0.8rem; color: #2563eb; text-decoration: underline; font-weight: 600;"></a>
             </label>
             <div style="position: relative;">
-              <input type="password" id="ai-api-key-input" class="form-control" placeholder="Dán mã API Key..." style="padding-right: 40px;">
-              <button type="button" onclick="toggleApiKeyVisibility()" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b;">
+              <textarea id="ai-api-key-input" class="form-control" rows="3" data-masked="1" placeholder="Dán 1 hoặc nhiều API Key (mỗi dòng 1 key hoặc cách nhau bằng dấu phẩy)..." style="padding-right: 40px; font-family: Consolas, Monaco, monospace; font-size: 0.84rem; -webkit-text-security: disc; resize: vertical;"></textarea>
+              <button type="button" onclick="toggleApiKeyVisibility()" title="Ẩn / Hiện API Key" style="position: absolute; right: 10px; top: 10px; background: none; border: none; cursor: pointer; color: #64748b;">
                 👁️
               </button>
             </div>
             <small style="color: #64748b; display: block; margin-top: 4px;">
-              Hệ thống lưu trữ an toàn trong cơ sở dữ liệu nội bộ SQLite trên máy bạn.
+              Có thể dán nhiều key cùng lúc (mỗi dòng 1 key hoặc cách nhau bởi dấu phẩy). Khi 1 key hết hạn mức (Rate Limit/Quota), hệ thống tự động xoay vòng sang key kế tiếp.
             </small>
           </div>
 
@@ -221,7 +221,7 @@ async function openAiSettingsModal() {
     if (c.tutorPersona && personaInput) personaInput.value = c.tutorPersona;
 
     if (c.hasKey && c.maskedKey) {
-      keyInput.placeholder = `Đang có key: ${c.maskedKey} (Nhập mới nếu muốn đổi)`;
+      keyInput.placeholder = `Đang có: ${c.maskedKey}\n(Dán danh sách mới để thay thế, hoặc để trống để giữ nguyên)`;
     }
 
     onAiProviderChanged();
@@ -251,7 +251,8 @@ function updateStatusAlert(c) {
     statusBox.style.background = '#ecfdf5';
     statusBox.style.border = '1px solid #6ee7b7';
     statusBox.style.color = '#065f46';
-    statusBox.innerHTML = `🎉 <strong>Đã kết nối AI (${c.provider.toUpperCase()}):</strong> Đang sử dụng khóa <code>${c.maskedKey}</code> với mô hình <code>${c.model}</code>.`;
+    const keyInfo = c.keyCount > 1 ? `danh sách <strong>${c.keyCount} khóa xoay vòng tự động</strong> (<code>${c.maskedKey}</code>)` : `khóa <code>${c.maskedKey}</code>`;
+    statusBox.innerHTML = `🎉 <strong>Đã kết nối AI (${c.provider.toUpperCase()}):</strong> Đang sử dụng ${keyInfo} với mô hình <code>${c.model}</code>.`;
   } else {
     statusBox.style.background = '#fffbeb';
     statusBox.style.border = '1px solid #fde68a';
@@ -305,8 +306,14 @@ function closeAiSettingsModal() {
 
 function toggleApiKeyVisibility() {
   const input = document.getElementById('ai-api-key-input');
-  if (input) {
-    input.type = input.type === 'password' ? 'text' : 'password';
+  if (!input) return;
+  const masked = input.dataset.masked !== '0';
+  if (masked) {
+    input.dataset.masked = '0';
+    input.style.webkitTextSecurity = 'none';
+  } else {
+    input.dataset.masked = '1';
+    input.style.webkitTextSecurity = 'disc';
   }
 }
 

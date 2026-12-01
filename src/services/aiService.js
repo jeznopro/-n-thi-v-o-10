@@ -13,6 +13,96 @@ const PROVIDERS = {
   CUSTOM: 'custom'
 };
 
+// Bộ nhớ trạng thái xoay vòng nhiều API Key (In-memory Multi-Key Rotation & Cooldown)
+const keyCooldownUntil = new Map();
+const activeKeyIndexByProvider = new Map();
+
+/**
+ * Tách chuỗi nhiều API key (phân tách bởi xuống dòng, dấu phẩy, chấm phẩy hoặc khoảng trắng)
+ */
+function parseApiKeys(raw) {
+  if (!raw) return [];
+  const list = Array.isArray(raw) ? raw : String(raw).split(/[\r\n,;\s]+/);
+  const seen = new Set();
+  const res = [];
+  for (const item of list) {
+    const k = String(item || '').trim();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    res.push(k);
+  }
+  return res;
+}
+
+function maskSingleKey(k) {
+  if (!k) return '';
+  if (k.length <= 10) return `${k.substring(0, 4)}...`;
+  return `${k.substring(0, 6)}...${k.substring(k.length - 4)}`;
+}
+
+function formatMaskedKeys(keys) {
+  if (!keys || keys.length === 0) return '';
+  if (keys.length === 1) return maskSingleKey(keys[0]);
+  return `${keys.length} khóa (${keys.map(maskSingleKey).join(', ')})`;
+}
+
+function isKeySwitchableError(err) {
+  const msg = String(err?.message || '').toLowerCase();
+  if (!msg) return false;
+  return (
+    msg.includes('429') ||
+    msg.includes('rate limit') ||
+    msg.includes('rate_limit') ||
+    msg.includes('tpm') ||
+    msg.includes('tpd') ||
+    msg.includes('quota') ||
+    msg.includes('too many requests') ||
+    msg.includes('401') ||
+    msg.includes('invalid api key') ||
+    msg.includes('invalid_api_key') ||
+    msg.includes('403') ||
+    msg.includes('503') ||
+    msg.includes('overloaded') ||
+    msg.includes('service unavailable') ||
+    msg.includes('exhausted')
+  );
+}
+
+function parseCooldownMs(errMsg) {
+  const msg = String(errMsg || '');
+  const lower = msg.toLowerCase();
+  const minSecMatch = msg.match(/try again in\s+(?:(\d+)m)?\s*([\d.]+)s/i);
+  if (minSecMatch) {
+    const mins = parseInt(minSecMatch[1] || '0', 10);
+    const secs = parseFloat(minSecMatch[2] || '0');
+    const ms = Math.ceil((mins * 60 + secs) * 1000) + 2000;
+    return Math.max(15000, Math.min(ms, 900000));
+  }
+  if (lower.includes('401') || lower.includes('invalid') || lower.includes('quota')) {
+    return 600000; // 10 phút cho key lỗi/hết quota ngày
+  }
+  return 65000; // 65 giây mặc định cho rate limit tạm thời
+}
+
+function getOrderedCandidateKeys(provider, keys) {
+  if (!keys || keys.length === 0) return [];
+  const startIdx = activeKeyIndexByProvider.get(provider) || 0;
+  const now = Date.now();
+  const healthy = [];
+  const cooling = [];
+  for (let offset = 0; offset < keys.length; offset++) {
+    const origIdx = (startIdx + offset) % keys.length;
+    const key = keys[origIdx];
+    const until = keyCooldownUntil.get(key) || 0;
+    if (until <= now) {
+      healthy.push({ key, origIdx });
+    } else {
+      cooling.push({ key, origIdx });
+    }
+  }
+  return [...healthy, ...cooling];
+}
+
 const DEFAULT_CONFIGS = {
   groq: {
     baseUrl: 'https://api.groq.com/openai/v1',
@@ -60,10 +150,21 @@ function getAiConfig() {
     // Tương thích ngược với key cũ gemini_api_key nếu có
     const legacyKeyRow = db.prepare("SELECT value FROM system_settings WHERE key = 'gemini_api_key'").get();
 
+    const dbRawKey = keyRow?.value?.trim() || legacyKeyRow?.value?.trim() || '';
+    const envRawKeys = [
+      process.env.AI_API_KEYS,
+      process.env.AI_API_KEY,
+      process.env.GROQ_API_KEYS,
+      process.env.GROQ_API_KEY,
+      process.env.GEMINI_API_KEY
+    ].filter(Boolean).join(',');
+
+    const apiKeys = parseApiKeys(dbRawKey || envRawKeys);
+    const apiKey = apiKeys.join(',');
+
     let provider = providerRow?.value?.trim() || (process.env.AI_PROVIDER || '');
-    let apiKey = keyRow?.value?.trim() || legacyKeyRow?.value?.trim() || process.env.AI_API_KEY || process.env.GEMINI_API_KEY || '';
     if (!provider) {
-      provider = apiKey.startsWith('gsk_') ? PROVIDERS.GROQ : PROVIDERS.OFFLINE;
+      provider = (apiKeys[0] && apiKeys[0].startsWith('gsk_')) ? PROVIDERS.GROQ : PROVIDERS.OFFLINE;
     }
     let model = modelRow?.value?.trim() || process.env.AI_MODEL || '';
     let baseUrl = urlRow?.value?.trim() || process.env.AI_BASE_URL || '';
@@ -78,16 +179,18 @@ function getAiConfig() {
       baseUrl = DEFAULT_CONFIGS[provider].baseUrl;
     }
 
-    const hasKey = provider === PROVIDERS.OFFLINE || provider === PROVIDERS.OLLAMA || !!apiKey;
+    const hasKey = provider === PROVIDERS.OFFLINE || provider === PROVIDERS.OLLAMA || apiKeys.length > 0;
 
     return {
       provider,
       apiKey,
+      apiKeys,
+      keyCount: apiKeys.length,
       model,
       baseUrl,
       tutorPersona,
       hasKey,
-      maskedKey: apiKey ? `${apiKey.substring(0, 6)}...${apiKey.substring(apiKey.length - 4)}` : '',
+      maskedKey: formatMaskedKeys(apiKeys),
       providersList: DEFAULT_CONFIGS
     };
   } catch (error) {
@@ -95,6 +198,8 @@ function getAiConfig() {
     return {
       provider: PROVIDERS.OFFLINE,
       apiKey: '',
+      apiKeys: [],
+      keyCount: 0,
       model: 'built-in',
       baseUrl: '',
       tutorPersona: '',
@@ -122,8 +227,12 @@ function saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona }) {
 
   stmt.run('ai_provider', newProvider);
   if (apiKey !== undefined && apiKey !== null) {
-    stmt.run('ai_api_key', apiKey.trim());
-    stmt.run('gemini_api_key', apiKey.trim()); // đồng bộ tương thích
+    const parsedKeys = parseApiKeys(apiKey);
+    const normalizedKeys = parsedKeys.join('\n');
+    stmt.run('ai_api_key', normalizedKeys);
+    stmt.run('gemini_api_key', normalizedKeys); // đồng bộ tương thích
+    for (const k of parsedKeys) keyCooldownUntil.delete(k);
+    activeKeyIndexByProvider.delete(newProvider);
   }
   stmt.run('ai_model', newModel);
   stmt.run('ai_base_url', newBaseUrl);
@@ -316,7 +425,7 @@ async function callGeminiChatApi({ apiKey, model, contents, systemInstruction })
 }
 
 /**
- * Điều hướng gọi mô hình AI tổng quát
+ * Điều hướng gọi mô hình AI tổng quát (hỗ trợ tự động xoay vòng nhiều API Key)
  */
 async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessages, imageParts = [], overrideConfig = null }) {
   const config = overrideConfig || getAiConfig();
@@ -326,27 +435,55 @@ async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessag
     throw new Error('Hệ thống đang ở Chế độ Nội Bộ (Offline).');
   }
 
-  if (provider === PROVIDERS.GEMINI) {
-    if (customMessages && customMessages.length > 0) {
-      const geminiContents = customMessages.map(m => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }]
-      }));
-      return await callGeminiChatApi({
-        apiKey: config.apiKey,
-        model: config.model || 'gemini-2.0-flash',
-        contents: geminiContents,
-        systemInstruction: systemPrompt
-      });
-    }
+  let keys = parseApiKeys(config.apiKeys && config.apiKeys.length > 0 ? config.apiKeys : config.apiKey);
+  if (keys.length === 0 && !overrideConfig?.apiKey && provider !== PROVIDERS.OLLAMA) {
+    keys = parseApiKeys(getAiConfig().apiKeys);
+  }
+  if (provider === PROVIDERS.OLLAMA && keys.length === 0) {
+    keys = ['ollama'];
+  }
+  if (keys.length === 0) {
+    throw new Error(`Chưa cấu hình API Key cho ${provider.toUpperCase()}.`);
+  }
 
-    return await callGeminiApi({
-      apiKey: config.apiKey,
-      model: config.model || 'gemini-2.0-flash',
-      prompt: userPrompt,
-      systemInstruction: systemPrompt,
-      imageParts: imageParts
-    });
+  const orderedKeys = getOrderedCandidateKeys(provider, keys);
+
+  if (provider === PROVIDERS.GEMINI) {
+    const geminiContents = (customMessages && customMessages.length > 0)
+      ? customMessages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }))
+      : null;
+
+    let lastErr = null;
+    for (const { key, origIdx } of orderedKeys) {
+      try {
+        const res = geminiContents
+          ? await callGeminiChatApi({
+              apiKey: key,
+              model: config.model || 'gemini-2.0-flash',
+              contents: geminiContents,
+              systemInstruction: systemPrompt
+            })
+          : await callGeminiApi({
+              apiKey: key,
+              model: config.model || 'gemini-2.0-flash',
+              prompt: userPrompt,
+              systemInstruction: systemPrompt,
+              imageParts: imageParts
+            });
+        activeKeyIndexByProvider.set(provider, origIdx);
+        return res;
+      } catch (err) {
+        lastErr = err;
+        if (keys.length > 1 && isKeySwitchableError(err)) {
+          keyCooldownUntil.set(key, Date.now() + parseCooldownMs(err.message));
+          activeKeyIndexByProvider.set(provider, (origIdx + 1) % keys.length);
+          console.warn(`API Key Gemini (${maskSingleKey(key)}) hết lượt hoặc lỗi, chuyển sang key tiếp theo...`);
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
   }
 
   // Cho Groq, DeepSeek, Ollama, OpenAI, Custom
@@ -358,9 +495,7 @@ async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessag
   if (customMessages && customMessages.length > 0) {
     messages.push(...customMessages);
   } else {
-    // Chuẩn bị nội dung User
     if (imageParts && imageParts.length > 0 && (provider === PROVIDERS.OPENAI || provider === PROVIDERS.OLLAMA)) {
-      // Multimodal cho OpenAI / Ollama Vision
       const contentArray = [{ type: 'text', text: userPrompt }];
       for (const img of imageParts) {
         contentArray.push({
@@ -372,7 +507,6 @@ async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessag
       }
       messages.push({ role: 'user', content: contentArray });
     } else {
-      // Model văn bản tiêu chuẩn (như Groq Llama 3.3, DeepSeek)
       let fullText = userPrompt;
       if (imageParts.length > 0) {
         fullText += `\n[Ghi chú: Bài thi có ${imageParts.length} ảnh bài giải viết tay của học sinh được đính kèm]`;
@@ -381,33 +515,84 @@ async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessag
     }
   }
 
-  try {
-    return await callOpenAiCompatibleApi({
-      baseUrl: config.baseUrl || DEFAULT_CONFIGS[provider]?.baseUrl,
-      apiKey: config.apiKey,
-      model: config.model || DEFAULT_CONFIGS[provider]?.model,
-      messages: messages
-    });
-  } catch (err) {
-    if (err.message && (
-      err.message.includes('does not exist') ||
-      err.message.includes('not have access') ||
-      err.message.includes('not found') ||
-      err.message.includes('Rate limit reached') ||
-      err.message.includes('rate_limit_exceeded') ||
-      err.message.includes('TPM')
-    ) && provider === 'groq') {
-      const fallbackModel = (config.model === 'openai/gpt-oss-20b') ? 'qwen/qwen3.8-27b' : 'openai/gpt-oss-20b';
-      console.warn(`Model Groq ${config.model} bận hoặc gặp giới hạn, tự động fallback sang ${fallbackModel}...`);
-      return await callOpenAiCompatibleApi({
-        baseUrl: config.baseUrl || DEFAULT_CONFIGS[provider]?.baseUrl,
-        apiKey: config.apiKey,
-        model: fallbackModel,
-        messages: messages
+  const baseUrl = config.baseUrl || DEFAULT_CONFIGS[provider]?.baseUrl;
+  const primaryModel = config.model || DEFAULT_CONFIGS[provider]?.model;
+  const fallbackModel = (primaryModel === 'openai/gpt-oss-20b') ? 'qwen/qwen3.8-27b' : 'openai/gpt-oss-20b';
+
+  const isModelNotFoundErr = (err) => Boolean(err?.message && (
+    err.message.includes('does not exist') ||
+    err.message.includes('not have access') ||
+    err.message.includes('not found') ||
+    err.message.includes('model_not_found')
+  ));
+
+  let lastErr = null;
+  // Lượt 1: Thử xoay vòng qua toàn bộ danh sách API Key trên model chính
+  for (const { key, origIdx } of orderedKeys) {
+    try {
+      const res = await callOpenAiCompatibleApi({
+        baseUrl,
+        apiKey: key === 'ollama' ? '' : key,
+        model: primaryModel,
+        messages
       });
+      activeKeyIndexByProvider.set(provider, origIdx);
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (provider === PROVIDERS.GROQ && isModelNotFoundErr(err)) {
+        try {
+          console.warn(`Model Groq ${primaryModel} không khả dụng trên key ${maskSingleKey(key)}, thử fallback sang ${fallbackModel}...`);
+          const res2 = await callOpenAiCompatibleApi({
+            baseUrl,
+            apiKey: key === 'ollama' ? '' : key,
+            model: fallbackModel,
+            messages
+          });
+          activeKeyIndexByProvider.set(provider, origIdx);
+          return res2;
+        } catch (err2) {
+          lastErr = err2;
+          if (keys.length > 1 && isKeySwitchableError(err2)) {
+            keyCooldownUntil.set(key, Date.now() + parseCooldownMs(err2.message));
+            activeKeyIndexByProvider.set(provider, (origIdx + 1) % keys.length);
+            console.warn(`API Key ${provider} (${maskSingleKey(key)}) hết hạn mức, chuyển sang key tiếp theo...`);
+            continue;
+          }
+          throw err2;
+        }
+      }
+
+      if (keys.length > 1 && isKeySwitchableError(err)) {
+        keyCooldownUntil.set(key, Date.now() + parseCooldownMs(err.message));
+        activeKeyIndexByProvider.set(provider, (origIdx + 1) % keys.length);
+        console.warn(`API Key ${provider} (${maskSingleKey(key)}) hết hạn mức/lỗi (${err.message.slice(0, 80)}), chuyển sang key tiếp theo...`);
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+
+  // Lượt 2 (Dự phòng cho Groq): Nếu tất cả các key đều bị giới hạn trên model chính, thử qua model dự phòng
+  if (provider === PROVIDERS.GROQ && fallbackModel !== primaryModel) {
+    for (const { key, origIdx } of orderedKeys) {
+      try {
+        console.warn(`Tất cả key Groq tạm bận trên ${primaryModel}, thử fallback model ${fallbackModel} với key ${maskSingleKey(key)}...`);
+        const res = await callOpenAiCompatibleApi({
+          baseUrl,
+          apiKey: key === 'ollama' ? '' : key,
+          model: fallbackModel,
+          messages
+        });
+        activeKeyIndexByProvider.set(provider, origIdx);
+        return res;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+  }
+
+  throw lastErr;
 }
 
 /**
@@ -435,7 +620,7 @@ async function fetchModelsFromProvider(testConfig) {
 }
 
 /**
- * Kiểm tra kết nối AI (kèm tự động khắc phục nếu sai tên model)
+ * Kiểm tra kết nối AI (hỗ trợ kiểm tra nhiều key và tự động khắc phục tên model)
  */
 async function testAiConnection(testConfig) {
   const provider = testConfig.provider || PROVIDERS.OFFLINE;
@@ -449,18 +634,49 @@ async function testAiConnection(testConfig) {
     };
   }
 
+  const stored = getAiConfig();
+  const rawKeys = (testConfig.apiKey && String(testConfig.apiKey).trim()) || stored.apiKey;
+  const keys = parseApiKeys(rawKeys);
+  const resolvedConfig = {
+    ...testConfig,
+    apiKey: keys.join(','),
+    apiKeys: keys
+  };
+
+  let validKeyCount = keys.length;
+  if (keys.length > 1 && provider !== PROVIDERS.GEMINI && provider !== PROVIDERS.OLLAMA) {
+    const cleanBase = (testConfig.baseUrl || DEFAULT_CONFIGS[provider]?.baseUrl || 'https://api.groq.com/openai/v1').replace(/\/+$/, '');
+    const checks = await Promise.all(keys.map(async (k) => {
+      try {
+        const r = await fetch(`${cleanBase}/models`, {
+          headers: { 'Authorization': `Bearer ${k}` }
+        });
+        return r.ok;
+      } catch (e) {
+        return false;
+      }
+    }));
+    validKeyCount = checks.filter(Boolean).length;
+  }
+
   try {
     const reply = await dispatchAiCall({
       systemPrompt: 'Bạn là trợ lý Toán học THCS.',
       userPrompt: 'Xin chào, hãy phản hồi đúng 1 câu ngắn: "Kết nối thành công với Hệ thống Toán THCS!"',
-      overrideConfig: testConfig
+      overrideConfig: resolvedConfig
     });
+
+    const multiNote = keys.length > 1
+      ? ` Đã xác thực ${validKeyCount}/${keys.length} API Key hoạt động tốt (tự động chuyển key khi hết lượt).`
+      : '';
 
     return {
       success: true,
       provider: provider,
-      model: testConfig.model,
-      reply: reply.trim()
+      model: testConfig.model || DEFAULT_CONFIGS[provider]?.model,
+      keyCount: keys.length,
+      validKeyCount,
+      reply: (reply.trim() + multiNote).trim()
     };
   } catch (err) {
     const isModelNotFound = err.message && (
@@ -470,22 +686,20 @@ async function testAiConnection(testConfig) {
       err.message.includes('model_not_found')
     );
 
-    // Nếu tên model không tồn tại hoặc tài khoản chưa được cấp quyền model 70B, tự động thử các model phổ thông (như llama-3.1-8b-instant)
     if (isModelNotFound) {
-      const candidates = provider === 'groq' 
-        ? ['llama-3.1-8b-instant', 'llama3-8b-8192', 'llama-3.3-70b-specdec', 'gemma2-9b-it']
+      const candidates = provider === 'groq'
+        ? ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b']
         : ['gpt-4o-mini', 'deepseek-chat', 'llama3.2'];
 
       for (const altModel of candidates) {
         if (altModel === testConfig.model) continue;
         try {
-          const altReply = await dispatchAiCall({
+          await dispatchAiCall({
             systemPrompt: 'Bạn là trợ lý Toán học THCS.',
             userPrompt: 'Xin chào, hãy phản hồi đúng 1 câu ngắn: "Kết nối thành công với Hệ thống Toán THCS!"',
-            overrideConfig: { ...testConfig, model: altModel }
+            overrideConfig: { ...resolvedConfig, model: altModel }
           });
 
-          // Tự động lưu model này vào database nếu trước đó đã lưu
           try {
             db.prepare("UPDATE system_settings SET value = ? WHERE key = 'ai_model'").run(altModel);
           } catch (eDb) {}
@@ -495,7 +709,9 @@ async function testAiConnection(testConfig) {
             provider: provider,
             model: altModel,
             suggestedModel: altModel,
-            reply: `Đã tự động kết nối thành công với mô hình siêu tốc: "${altModel}"! (Mô hình "${testConfig.model}" chưa khả dụng trên gói tài khoản này).`
+            keyCount: keys.length,
+            validKeyCount,
+            reply: `Đã tự động kết nối thành công với mô hình: "${altModel}"!`
           };
         } catch (e2) {}
       }
@@ -504,6 +720,8 @@ async function testAiConnection(testConfig) {
     return {
       success: false,
       provider: provider,
+      keyCount: keys.length,
+      validKeyCount: 0,
       error: err.message
     };
   }
@@ -1618,6 +1836,7 @@ Tuyệt đối không kèm bất kỳ câu chào hay lời dẫn nào ngoài JSO
 module.exports = {
   PROVIDERS,
   DEFAULT_CONFIGS,
+  parseApiKeys,
   getAiConfig,
   saveAiConfig,
   testAiConnection,

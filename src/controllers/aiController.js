@@ -13,6 +13,7 @@ async function getSettings(req, res, next) {
       config: {
         provider: config.provider,
         hasKey: config.hasKey,
+        keyCount: config.keyCount,
         maskedKey: config.maskedKey,
         model: config.model,
         baseUrl: config.baseUrl,
@@ -48,6 +49,7 @@ async function updateSettings(req, res, next) {
       config: {
         provider: updated.provider,
         hasKey: updated.hasKey,
+        keyCount: updated.keyCount,
         maskedKey: updated.maskedKey,
         model: updated.model,
         baseUrl: updated.baseUrl,
@@ -72,6 +74,9 @@ async function testConnection(req, res, next) {
       success: testResult.success,
       provider: testResult.provider,
       model: testResult.model,
+      suggestedModel: testResult.suggestedModel,
+      keyCount: testResult.keyCount,
+      validKeyCount: testResult.validKeyCount,
       reply: testResult.reply,
       error: testResult.error
     });
