@@ -246,7 +246,7 @@
                 📸 Ảnh chụp bài giải viết tay & Hình vẽ cho <span id="upload-label-q">Câu này</span>:
               </h4>
               <p style="font-size: 0.825rem; color: #047857; margin-top: 2px;">
-                Làm ra giấy, dùng điện thoại chụp rõ nét trang làm bài của câu này và tải lên đây.
+                Làm ra giấy, dùng điện thoại chụp rõ nét trang làm bài của câu này rồi tải lên, hoặc bấm <strong>Ctrl+V</strong> để dán trực tiếp ảnh từ máy tính vào câu này.
               </p>
             </div>
 
@@ -1048,16 +1048,22 @@
       }).join('');
     }
 
-    // TẢI ẢNH CHO CÂU HIỆN TẠI
-    async function handleUploadPhotoForCurrentQ(e) {
-      const fileInput = e.target;
-      if (!fileInput.files || fileInput.files.length === 0) return;
+    // TẢI ẢNH CHO CÂU HIỆN TẠI (chọn file hoặc dán trực tiếp Ctrl+V)
+    async function uploadSolutionFileForCurrentQ(file) {
+      if (!file || !submissionData || !submissionData.id) return;
 
-      const file = fileInput.files[0];
+      let uploadFile = file;
+      if (!uploadFile.name || uploadFile.name === 'image.png') {
+        const ext = (uploadFile.type && uploadFile.type.split('/')[1]) || 'png';
+        uploadFile = new File([uploadFile], `pasted_solution_${Date.now()}.${ext}`, {
+          type: uploadFile.type || 'image/png'
+        });
+      }
+
       const formData = new FormData();
       formData.append('submission_id', submissionData.id);
       formData.append('question_index', currentQIndex); // Gắn với câu hỏi hiện tại!
-      formData.append('file', file);
+      formData.append('file', uploadFile);
 
       showToast(`Đang tải ảnh bài giải cho Câu ${currentQIndex}...`, 'info');
 
@@ -1075,10 +1081,46 @@
         renderQuestionTabs();
       } catch (err) {
         showToast('Lỗi tải ảnh: ' + err.message, 'error');
+      }
+    }
+
+    async function handleUploadPhotoForCurrentQ(e) {
+      const fileInput = e.target;
+      if (!fileInput.files || fileInput.files.length === 0) return;
+      try {
+        await uploadSolutionFileForCurrentQ(fileInput.files[0]);
       } finally {
         fileInput.value = '';
       }
     }
+
+    document.addEventListener('paste', async (event) => {
+      if (!submissionData || !submissionData.id) return;
+      if (submissionData.status === 'submitted' || submissionData.status === 'graded') return;
+      const cb = event.clipboardData || window.clipboardData;
+      if (!cb) return;
+
+      const imgFiles = [];
+      if (cb.items) {
+        for (const item of cb.items) {
+          if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+            const f = item.getAsFile();
+            if (f) imgFiles.push(f);
+          }
+        }
+      }
+      if (imgFiles.length === 0 && cb.files && cb.files.length > 0) {
+        for (const f of cb.files) {
+          if (f.type && f.type.startsWith('image/')) imgFiles.push(f);
+        }
+      }
+      if (imgFiles.length > 0) {
+        event.preventDefault();
+        for (const f of imgFiles) {
+          await uploadSolutionFileForCurrentQ(f);
+        }
+      }
+    });
 
     async function deletePhoto(attId) {
       const ok = await showConfirm('Xóa ảnh', 'Bạn có chắc muốn xóa ảnh này khỏi bài làm?');

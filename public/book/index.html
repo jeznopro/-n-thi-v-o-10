@@ -803,6 +803,64 @@
       border: 1px dashed var(--border-color);
       font-size: 0.92rem;
     }
+    .scratchpad-body.drag-over {
+      outline: 2px dashed var(--primary);
+      outline-offset: -4px;
+      background: var(--primary-light);
+    }
+    .solution-img-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+    }
+    .solution-img-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .solution-img-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .solution-img-item {
+      position: relative;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      aspect-ratio: 4 / 3;
+    }
+    .solution-img-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .solution-img-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(155, 74, 74, 0.92);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    .solution-img-del:hover { background: #7f1d1d; }
 
     /* QUESTION ACTIONS & AI BOX */
     .q-actions-bar {
@@ -1143,7 +1201,11 @@
     function saveLocalProgress() {
       try {
         localStorage.setItem(getStorageKey(), JSON.stringify(state.progress));
-      } catch (e) {}
+      } catch (e) {
+        if (e && (e.name === 'QuotaExceededError' || e.code === 22)) {
+          showBookToast('⚠️ Bộ nhớ trình duyệt sắp đầy! Hãy xóa bớt ảnh cũ hoặc đăng nhập để đồng bộ lên máy chủ.');
+        }
+      }
     }
 
     function ensureExProgress(exId) {
@@ -1629,14 +1691,29 @@
 
       // Scratchpad / Essay area (expanded by default for essay, collapsible for interactive types)
       const essayText = qAns.essay || '';
-      const showScratchpad = q.type === 'essay' || essayText.length > 0;
+      const qImages = Array.isArray(qAns.images) ? qAns.images : [];
+      const showScratchpad = q.type === 'essay' || essayText.length > 0 || qImages.length > 0;
+      const imagesGridHtml = qImages.length > 0 ? `
+        <div class="solution-img-grid">
+          ${qImages.map(img => `
+            <div class="solution-img-item">
+              <img src="${escapeHtml(img.dataUrl)}" alt="Ảnh bài giải" onclick="openLightbox(this.src)">
+              <button type="button" class="solution-img-del" title="Xóa ảnh này" onclick="removeSolutionImage('${exId}', '${q.id}', '${img.id}')">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
       const scratchpadHtml = `
         <div class="scratchpad-wrap">
           <div class="scratchpad-hdr" onclick="toggleScratchpad('${q.id}')">
-            <span>✍️ ${q.type === 'essay' ? 'Bài làm tự luận / Nháp công thức' : 'Ghi chú / Nháp giải chi tiết'}</span>
+            <span>✍️ ${q.type === 'essay' ? 'Bài làm tự luận / Nháp công thức' : 'Ghi chú / Nháp giải chi tiết'}${qImages.length ? ` (🖼️ ${qImages.length} ảnh)` : ''}</span>
             <span id="sp-chevron-${q.id}">${showScratchpad ? 'Thu gọn ▴' : 'Mở rộng ▾'}</span>
           </div>
-          <div class="scratchpad-body" id="sp-body-${q.id}" style="display:${showScratchpad ? 'block' : 'none'};">
+          <div class="scratchpad-body" id="sp-body-${q.id}" style="display:${showScratchpad ? 'block' : 'none'};"
+               onpaste="handleScratchpadPaste(event, '${exId}', '${q.id}')"
+               ondragover="handleScratchpadDragOver(event)"
+               ondragleave="handleScratchpadDragLeave(event)"
+               ondrop="handleScratchpadDrop(event, '${exId}', '${q.id}')">
             <div class="math-quick-bar">
               ${[
                 ['√x', '$\\sqrt{}$'],
@@ -1651,8 +1728,17 @@
                 ['≥', '$\\ge$']
               ].map(([lbl, snippet]) => `<button type="button" class="mq-btn" onclick="insertMathSnippet('${exId}', '${q.id}', ${JSON.stringify(snippet).replace(/"/g, '&quot;')})">${lbl}</button>`).join('')}
             </div>
-            <textarea class="essay-textarea" id="essay-ta-${q.id}" placeholder="Gõ lời giải hoặc nháp công thức KaTeX (ví dụ: $\\Delta = b^2 - 4ac$)..." oninput="updateEssayInput('${exId}', '${q.id}', this.value)">${escapeHtml(essayText)}</textarea>
+            <textarea class="essay-textarea" id="essay-ta-${q.id}" placeholder="Gõ lời giải, nháp công thức KaTeX hoặc nhấn Ctrl+V để dán trực tiếp ảnh bài làm vào đây..." oninput="updateEssayInput('${exId}', '${q.id}', this.value)" onpaste="handleScratchpadPaste(event, '${exId}', '${q.id}')">${escapeHtml(essayText)}</textarea>
             <div class="essay-katex-preview" id="essay-prev-${q.id}" style="display:${essayText.trim() ? 'block' : 'none'};">${escapeHtml(essayText).replace(/\n/g, '<br>')}</div>
+            <div class="solution-img-bar">
+              <label class="act-btn" style="cursor:pointer;">
+                📷 Chèn / Chụp ảnh bài làm
+                <input type="file" accept="image/*" multiple style="display:none;" onchange="handleSolutionFileInput(event, '${exId}', '${q.id}')">
+              </label>
+              <button type="button" class="act-btn" onclick="pasteImageFromClipboardBtn('${exId}', '${q.id}')">📋 Dán ảnh từ Clipboard</button>
+              <span class="solution-img-hint">Hoặc bấm Ctrl+V / kéo thả ảnh trực tiếp vào khung này</span>
+            </div>
+            ${imagesGridHtml}
           </div>
         </div>
       `;
@@ -1978,6 +2064,167 @@
       scheduleSyncExercise(exId);
     }
 
+    function compressImageFileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Tệp không phải hình ảnh hợp lệ'));
+          img.onload = () => {
+            const maxDim = 1280;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = canvas.toDataURL('image/webp', 0.78);
+            if (!out || !out.startsWith('data:image/webp')) {
+              out = canvas.toDataURL('image/jpeg', 0.8);
+            }
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addSolutionImages(exId, qId, fileList) {
+      const imgFiles = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (imgFiles.length === 0) return;
+
+      showBookToast(`⏳ Đang nén và chèn ${imgFiles.length} ảnh bài làm...`);
+      const p = ensureExProgress(exId);
+      if (!p.answers[qId]) p.answers[qId] = {};
+      if (!Array.isArray(p.answers[qId].images)) p.answers[qId].images = [];
+
+      let added = 0;
+      for (let i = 0; i < imgFiles.length; i++) {
+        try {
+          const dataUrl = await compressImageFileToDataUrl(imgFiles[i]);
+          p.answers[qId].images.push({
+            id: `img_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+            dataUrl,
+            createdAt: new Date().toISOString()
+          });
+          added++;
+        } catch (err) {
+          console.warn('Lỗi xử lý ảnh:', err);
+        }
+      }
+
+      if (added > 0) {
+        markCompletedInternal(p, qId);
+        scheduleSyncExercise(exId);
+        refreshQuestionCardOnly(exId, qId);
+        showBookToast(`✅ Đã dán thành công ${added} ảnh vào bài giải!`);
+      } else {
+        showBookToast('❌ Không thể chèn ảnh, vui lòng thử lại.');
+      }
+    }
+
+    function handleScratchpadPaste(event, exId, qId) {
+      const cb = event.clipboardData || window.clipboardData;
+      if (!cb) return;
+      const imgFiles = [];
+      if (cb.items) {
+        for (const item of cb.items) {
+          if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+            const f = item.getAsFile();
+            if (f) imgFiles.push(f);
+          }
+        }
+      }
+      if (imgFiles.length === 0 && cb.files && cb.files.length > 0) {
+        for (const f of cb.files) {
+          if (f.type && f.type.startsWith('image/')) imgFiles.push(f);
+        }
+      }
+      if (imgFiles.length > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        addSolutionImages(exId, qId, imgFiles);
+      }
+    }
+
+    async function pasteImageFromClipboardBtn(exId, qId) {
+      if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+        const ta = document.getElementById('essay-ta-' + qId);
+        if (ta) ta.focus();
+        showBookToast('Hãy nhấp vào khung lời giải và bấm Ctrl+V để dán ảnh!');
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        const imgFiles = [];
+        for (const item of items) {
+          const imgType = item.types.find(t => t.startsWith('image/'));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            imgFiles.push(blob);
+          }
+        }
+        if (imgFiles.length > 0) {
+          await addSolutionImages(exId, qId, imgFiles);
+        } else {
+          showBookToast('Clipboard hiện không có ảnh. Hãy chụp/copy ảnh trước rồi dán!');
+        }
+      } catch (err) {
+        const ta = document.getElementById('essay-ta-' + qId);
+        if (ta) ta.focus();
+        showBookToast('Trình duyệt chặn đọc Clipboard nút bấm — hãy bấm Ctrl+V trực tiếp trong ô gõ lời giải!');
+      }
+    }
+
+    function handleSolutionFileInput(event, exId, qId) {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+        addSolutionImages(exId, qId, files);
+      }
+      event.target.value = '';
+    }
+
+    function handleScratchpadDragOver(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add('drag-over');
+    }
+
+    function handleScratchpadDragLeave(event) {
+      event.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleScratchpadDrop(event, exId, qId) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('drag-over');
+      if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length > 0) {
+        addSolutionImages(exId, qId, event.dataTransfer.files);
+      }
+    }
+
+    function removeSolutionImage(exId, qId, imgId) {
+      const p = ensureExProgress(exId);
+      const imgs = p.answers?.[qId]?.images;
+      if (!Array.isArray(imgs)) return;
+      p.answers[qId].images = imgs.filter(im => im.id !== imgId);
+      scheduleSyncExercise(exId);
+      refreshQuestionCardOnly(exId, qId);
+      showBookToast('Đã xóa ảnh khỏi lời giải.');
+    }
+
     function toggleQuestionDone(exId, qId) {
       const p = ensureExProgress(exId);
       const idx = p.completed.indexOf(qId);
@@ -2046,6 +2293,9 @@
       if (p.choice) parts.push(`Chọn đáp án: ${p.choice}`);
       if (p.fill) parts.push(`Đáp số: ${p.fill}`);
       if (p.essay) parts.push(p.essay);
+      if (Array.isArray(p.images) && p.images.length > 0) {
+        parts.push(`[Học sinh có đính kèm ${p.images.length} ảnh bài làm]`);
+      }
       return parts.join('\n');
     }
 
