@@ -39,6 +39,7 @@
           <li><a href="/teacher/classes.html" class="nav-link">👥 Lớp & Học sinh</a></li>
           <li><a href="/teacher/assignments.html" class="nav-link active">📝 Quản lý bài tập</a></li>
           <li><a href="/teacher/lessons.html" class="nav-link">📖 Bài giảng lý thuyết</a></li>
+          <li><a href="/book/" class="nav-link">📚 Sách Tổng Ôn 9</a></li>
           <li><a href="/teacher/logs.html" class="nav-link">📜 Nhật ký</a></li>
         </ul>
       </nav>
@@ -685,6 +686,26 @@ Bài 3 (3,0 điểm): Cho tam giác ABC vuông tại A..."></textarea>
           setTimeout(() => openAiRawParseModal(), 350);
         } else if (action === 'import-json') {
           setTimeout(() => openJsonImportModal(), 350);
+        } else if (action === 'from-book') {
+          let loadedFromBook = false;
+          try {
+            const raw = sessionStorage.getItem('book_import_payload');
+            if (raw) {
+              const payload = JSON.parse(raw);
+              sessionStorage.removeItem('book_import_payload');
+              if (payload.title) document.getElementById('assign-title').value = payload.title;
+              if (Array.isArray(payload.questions) && payload.questions.length > 0) {
+                payload.questions.forEach(q => addQuestionCard(q.title || '', q.content || ''));
+                showToast(`📚 Đã nạp ${payload.questions.length} câu hỏi từ Sách Tổng Ôn 9 vào biểu mẫu soạn đề!`, 'success');
+                loadedFromBook = true;
+              }
+            }
+          } catch (e) {
+            console.error('Lỗi nạp bài từ sách:', e);
+          }
+          if (!loadedFromBook) {
+            addQuestionCard('Câu 1: Rút gọn biểu thức chứa căn', 'Cho biểu thức $P = \\left( \\frac{\\sqrt{x}}{\\sqrt{x}-1} - \\frac{1}{x-\\sqrt{x}} \\right) : \\frac{\\sqrt{x}+1}{x-1}$ với $x > 0, x \\neq 1$.<br>a) Rút gọn $P$.<br>b) Tìm $x$ để $P = 1/2$.');
+          }
         } else {
           // Mẫu 3 câu hỏi mặc định
           addQuestionCard('Câu 1: Rút gọn biểu thức chứa căn', 'Cho biểu thức $P = \\left( \\frac{\\sqrt{x}}{\\sqrt{x}-1} - \\frac{1}{x-\\sqrt{x}} \\right) : \\frac{\\sqrt{x}+1}{x-1}$ với $x > 0, x \\neq 1$.<br>a) Rút gọn $P$.<br>b) Tìm $x$ để $P = 1/2$.');

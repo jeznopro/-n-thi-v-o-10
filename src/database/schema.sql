@@ -242,4 +242,20 @@ CREATE INDEX IF NOT EXISTS idx_lessons_category ON lessons(category);
 CREATE INDEX IF NOT EXISTS idx_lessons_class ON lessons(class_id);
 CREATE INDEX IF NOT EXISTS idx_lessons_created ON lessons(created_at);
 
+-- 15. Bảng lưu tiến độ làm bài trên Sách Tổng Ôn Toán 9
+CREATE TABLE IF NOT EXISTS book_progress (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL DEFAULT 'toan9_tap1',
+    exercise_id TEXT NOT NULL,
+    answers_json TEXT DEFAULT '{}',
+    completed_json TEXT DEFAULT '[]',
+    flagged_json TEXT DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'in_progress',
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, book_id, exercise_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_book_progress_user ON book_progress(user_id, book_id);
+
 

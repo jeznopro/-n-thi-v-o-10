@@ -21,6 +21,7 @@ const lessonRoutes = require('./routes/lessonRoutes');
 const chapterRoutes = require('./routes/chapterRoutes');
 const systemRoutes = require('./routes/systemRoutes');
 const parentRoutes = require('./routes/parentRoutes');
+const bookRoutes = require('./routes/bookRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -61,10 +62,16 @@ app.use('/api/chapters', chapterRoutes);
 app.use('/api/lessons', lessonRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/parent', parentRoutes);
+app.use('/api/book', bookRoutes);
 
 // Route mặc định điều hướng trang chính
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+// Sách Tổng Ôn Toán 9 - Tập 1 (tương tác trên web)
+app.get('/sach-tong-on-9', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/book/index.html'));
 });
 
 // Route Focus OS — Quiet Academic Edition
