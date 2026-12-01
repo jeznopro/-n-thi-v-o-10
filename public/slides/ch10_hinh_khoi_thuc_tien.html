@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Hình trụ, Hình nón, Hình nón cụt &amp; Hình cầu (Diện tích, Thể tích &amp; Toán thực tế)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Hình trụ, Hình nón, Hình nón cụt &amp; Hình cầu (Diện tích, Thể tích &amp; Toán thực tế)</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 10 • TOÁN THỰC TẾ ÔN THI VÀO 10</div>
+          <h1 class="cover-title">Hình Trụ, Hình Nón, Hình Nón Cụt &amp; Hình Cầu</h1>
+          <p class="cover-sub">Hệ thống công thức diện tích, thể tích và phương pháp giải toán thực tế (Biên soạn theo tài liệu Thầy Đỗ Văn Bảo)</p>
+          <div class="cover-pills"><span class="cover-pill">Hình trụ</span><span class="cover-pill">Hình nón &amp; Nón cụt</span><span class="cover-pill">Hình cầu &amp; Mặt cầu</span><span class="cover-pill">Bài toán hình ghép</span><span class="cover-pill">Đổi đơn vị &amp; Mực nước dâng</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">ĐỊNH HƯỚNG CHUYÊN ĐỀ</span>
+          <h2>Mục tiêu bài học &amp; Trọng tâm thi vào 10</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Nhận diện yếu tố hình học</h3>
+              </div>
+              <div class="card-body">Phân biệt chính xác bán kính $R$, đường kính $d$, chiều cao $h$, đường sinh $l$ và thiết diện của các khối tròn xoay.</div>
+              <div class="card-note">💡 Tránh nhầm giữa $d$ và $R$, giữa $h$ và $l$.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Làm chủ hệ thống công thức</h3>
+              </div>
+              <div class="card-body">Thuộc và hiểu bản chất công thức $S_{xq}, S_{tp}, V$ của hình trụ, hình nón, hình nón cụt và hình cầu.</div>
+              <div class="card-note">💡 Ghi nhớ mối liên hệ $V_{\text{nón}} = \frac{1}{3}V_{\text{trụ}}$ và $V_{\text{cầu}} = \frac{2}{3}V_{\text{trụ ngoại tiếp}}$.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🧩</span>
+                <h3>Giải quyết toán thực tế</h3>
+              </div>
+              <div class="card-body">Mô hình hóa các vật thể quen thuộc (cốc nước, xô inox, mũ chú hề, bể con nhộng) thành các khối cơ bản hoặc hình ghép.</div>
+              <div class="card-note">💡 Cộng/trừ thể tích và chú ý mặt hở hay kín.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚡</span>
+                <h3>Tránh bẫy tính toán &amp; đơn vị</h3>
+              </div>
+              <div class="card-body">Thành thạo quy đổi $1\text{ lít} = 1\text{ dm}^3 = 1000\text{ cm}^3$, xử lý số gần đúng $\pi$ để không mất điểm oan.</div>
+              <div class="card-note">💡 Giữ $\pi$ đến bước cuối cùng mới bấm máy.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BÀI 01 • HÌNH TRỤ</span>
+          <h2>1. Hình trụ: Thiết diện &amp; Công thức cốt lõi</h2>
+        </div>
+        <p class="slide-sub">Mẹo cuộn bìa: Cuộn hình chữ nhật $a \times b$ quanh chiều cao $b$ thì chu vi đáy hình trụ là $C = 2\pi R = a \Rightarrow R = \frac{a}{2\pi}$.</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">Thiết diện cắt hình trụ bởi $(P)$</div>
+              <div class="formula-math">$(P) \perp AD \Rightarrow \text{Hình tròn}; \quad (P) \parallel AD \Rightarrow \text{Hình chữ nhật}$</div>
+              <div class="formula-cond">$AD$ là trục quay hình chữ nhật $ABCD$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Diện tích xung quanh hình trụ</div>
+              <div class="formula-math">$S_{xq} = 2\pi R h$</div>
+              <div class="formula-cond">$R$: bán kính đáy, $h$: chiều cao ($C_{\text{đáy}} = 2\pi R$)</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Diện tích toàn phần hình trụ</div>
+              <div class="formula-math">$S_{tp} = S_{xq} + 2S_{\text{đáy}} = 2\pi Rh + 2\pi R^2 = 2\pi R(h+R)$</div>
+              <div class="formula-cond">Hình trụ kín 2 đáy (nếu hở 1 đáy chỉ cộng $1\pi R^2$)</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Thể tích hình trụ</div>
+              <div class="formula-math">$V = S_{\text{đáy}} \cdot h = \pi R^2 h = \frac{R \cdot S_{xq}}{2}$</div>
+              <div class="formula-cond">Liên hệ trực tiếp với $S_{xq}$: $V = \pi R \cdot \frac{S_{xq}}{2\pi}$</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BÀI 02 • HÌNH NÓN</span>
+          <h2>2. Hình nón: Từ hình quạt tròn đến công thức</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Cấu tạo &amp; Khai triển mặt xung quanh</h3>
+                <ul><li>Bán kính đáy $R$, chiều cao $h$, đường sinh $l$ liên hệ qua định lí Pytago: $l^2 = R^2 + h^2 \Rightarrow l = \sqrt{R^2 + h^2}$.</li><li>Khai triển mặt xung quanh hình nón thu được <strong>hình quạt tròn</strong> bán kính $l$, góc ở tâm $n^\circ$.</li><li>Độ dài cung quạt bằng chu vi đáy: $\frac{2\pi l \cdot n^\circ}{360^\circ} = 2\pi R \Rightarrow \frac{n^\circ}{360^\circ} = \frac{R}{l}$.</li><li>Từ đó suy ra $S_{xq} = S_{\text{quạt}} = \pi l^2 \cdot \frac{n^\circ}{360^\circ} = \pi l^2 \cdot \frac{R}{l} = \pi R l$.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 260 220" class="slide-svg" role="img" aria-label="Góc ở tâm và hình quạt tròn">
+        <circle cx="130" cy="115" r="80" fill="none" stroke="#cbd5e1" stroke-width="2"/>
+        <path d="M130,115 L199,75 A80,80 0 0,0 130,35 Z" fill="rgba(184,93,59,0.22)" stroke="#B85D3B" stroke-width="2.5"/>
+        <path d="M150,103 A23,23 0 0,0 130,92" fill="none" stroke="#2D4A3E" stroke-width="2"/>
+        <circle cx="130" cy="115" r="3.5" fill="currentColor"/>
+        <text x="115" y="128" font-size="13" font-weight="bold" fill="currentColor">O</text>
+        <text x="126" y="26" font-size="13" font-weight="bold" fill="#B85D3B">A</text>
+        <text x="204" y="76" font-size="13" font-weight="bold" fill="#B85D3B">B</text>
+        <text x="142" y="86" font-size="12" font-weight="bold" fill="#2D4A3E">n°</text>
+        <text x="172" y="45" font-size="12" font-weight="bold" fill="#B85D3B">l = πRn/180</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BÀI 02 • HÌNH NÓN CỤT</span>
+          <h2>3. Hình nón cụt: Quan hệ kích thước &amp; Công thức</h2>
+        </div>
+        <p class="slide-sub">Hình nón cụt được tạo thành khi cắt hình nón bởi mặt phẳng song song với đáy và bỏ phần nón nhỏ phía trên.</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">Liên hệ đường sinh &amp; chiều cao</div>
+              <div class="formula-math">$l = \sqrt{h^2 + (R_2 - R_1)^2}$</div>
+              <div class="formula-cond">$R_1 &lt; R_2$: bán kính 2 đáy; $h$: chiều cao; $l$: đường sinh</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Diện tích xung quanh nón cụt</div>
+              <div class="formula-math">$S_{xq} = \pi l (R_1 + R_2)$</div>
+              <div class="formula-cond">Suy ra từ $S_{xq2} - S_{xq1}$ với $\frac{R_1}{R_2} = \frac{l_1}{l_2}$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Diện tích toàn phần nón cụt</div>
+              <div class="formula-math">$S_{tp} = \pi l(R_1 + R_2) + \pi(R_1^2 + R_2^2)$</div>
+              <div class="formula-cond">Nếu là xô/chậu không nắp thì $S_{tp} = S_{xq} + \pi R_1^2$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Thể tích hình nón cụt</div>
+              <div class="formula-math">$V = \frac{1}{3}\pi h (R_1^2 + R_2^2 + R_1 R_2)$</div>
+              <div class="formula-cond">Khi $R_1 = 0$ trở về hình nón; khi $R_1 = R_2$ thành hình trụ</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BÀI 03 • HÌNH CẦU, MẶT CẦU</span>
+          <h2>4. Hình cầu &amp; Mặt cầu</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-3">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🌐</span>
+                <h3>Diện tích mặt cầu</h3>
+              </div>
+              <div class="card-body">$$S = 4\pi R^2 = \pi d^2$$</div>
+              <div class="card-note">💡 Diện tích mặt cầu gấp $4$ lần diện tích hình tròn lớn có cùng bán kính $R$ ($d = 2R$).</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚽</span>
+                <h3>Thể tích hình cầu</h3>
+              </div>
+              <div class="card-body">$$V = \frac{4}{3}\pi R^3$$</div>
+              <div class="card-note">💡 Bằng $\frac{2}{3}$ thể tích hình trụ ngoại tiếp có bán kính $R$ và chiều cao $h = 2R$ ($V_{\text{trụ}} = 2\pi R^3$).</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🧩</span>
+                <h3>Mặt cắt &amp; Bài toán hình ghép</h3>
+              </div>
+              <div class="card-body">Thiết diện khi cắt bởi mặt phẳng là <strong>hình tròn</strong>; 2 nửa hình cầu bằng nhau ghép thành 1 hình cầu.</div>
+              <div class="card-note">💡 Thường gặp trong bài toán bồn nước, bể con nhộng, mô hình ghép hình trụ + nửa hình cầu.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CHIẾN THUẬT LÀM BÀI THI VÀO 10</span>
+          <h2>5. Quy trình 4 bước giải Toán thực tế Hình khối</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Bước 1: Đọc kỹ dữ kiện &amp; Đồng nhất đơn vị</strong>
+                <div>Phân biệt ngay đề cho đường kính $d$ hay bán kính $R = \frac{d}{2}$. Quy đổi về một đơn vị thống nhất: $1\text{ m} = 100\text{ cm}$, $1\text{ lít} = 1\text{ dm}^3 = 1000\text{ cm}^3$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Bước 2: Mô hình hóa hình khối &amp; Kiểm tra phần hở/kín</strong>
+                <div>Tách vật thể phức tạp thành tổng/hiệu các khối cơ bản (trụ + cầu, nón + vành khăn...). Xác định rõ vật có nắp kín, hở 1 đầu hay hở 2 đầu để tính đúng $S_{xq}, S_{tp}$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Bước 3: Áp dụng đúng tính chất vật lý – hình học</strong>
+                <div>Vật chìm hoàn toàn trong cốc hình trụ: $V_{\text{vật}} = S_{\text{đáy cốc}} \cdot h_{\text{nước dâng}}$. Hình nón nội tiếp hộp lập phương cạnh $a$: $h = a$, $R = \frac{a}{2}$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>Bước 4: Tính toán &amp; Làm tròn đúng quy định</strong>
+                <div>Giữ nguyên $\pi$ trong quá trình rút gọn, chỉ thay giá trị gần đúng ($\pi \approx 3{,}14$ hoặc phím $\pi$ theo yêu cầu đề) ở bước cuối cùng.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VẬN DỤNG HÌNH TRỤ</span>
+          <h2>Ví dụ 1: Bài toán mực nước dâng trong cốc hình trụ</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một cốc thủy tinh dạng hình trụ có đường kính đáy $d = 6{,}5\text{ cm}$, ban đầu chứa nước có mực nước cao $2{,}5\text{ cm}$ so với đáy cốc. Người ta nhấn chìm hoàn toàn một lượng sỏi vào trong cốc thì thấy mực nước dâng lên đến $3{,}5\text{ cm}$. Tính thể tích của lượng sỏi cho vào cốc (làm tròn đến chữ số thập phân thứ hai).</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> Chiều cao phần nước dâng lên sau khi cho sỏi vào cốc là: $h_{\text{dâng}} = 3{,}5 - 2{,}5 = 1\text{ (cm)}$.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> Bán kính đáy của cốc thủy tinh là: $R = \frac{d}{2} = \frac{6{,}5}{2} = 3{,}25\text{ (cm)}$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> Diện tích đáy cốc là: $S_{\text{đáy}} = \pi R^2 = \pi \cdot 3{,}25^2\text{ (cm}^2\text{)}$.</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Thể tích lượng sỏi bằng thể tích khối trụ nước dâng lên: $V_{\text{sỏi}} = S_{\text{đáy}} \cdot h_{\text{dâng}} = \pi \cdot 3{,}25^2 \cdot 1 \approx 33{,}18\text{ (cm}^3\text{)}$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $V_{\text{sỏi}} \approx 33{,}18\text{ cm}^3$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VẬN DỤNG HÌNH NÓN CỤT</span>
+          <h2>Ví dụ 2: Kích thước &amp; Diện tích chiếc xô hình nón cụt</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một chiếc xô bằng inox không nắp có dạng hình nón cụt với thể tích $V = 10\text{ lít}$, đường kính đáy lớn $d_2 = 30\text{ cm}$, đường kính đáy nhỏ $d_1 = 20\text{ cm}$.<br>a) Tính chiều cao của xô.<br>b) Tính diện tích xung quanh và diện tích toàn phần của xô (lấy $\pi \approx 3{,}14$).</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> Đổi đơn vị: $V = 10\text{ lít} = 10\text{ dm}^3 = 10000\text{ cm}^3$. Bán kính hai đáy: $R_2 = \frac{30}{2} = 15\text{ (cm)}$, $R_1 = \frac{20}{2} = 10\text{ (cm)}$.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> a) Từ $V = \frac{1}{3}\pi h(R_1^2 + R_2^2 + R_1 R_2) \Rightarrow h = \frac{3V}{\pi(R_1^2 + R_2^2 + R_1 R_2)} = \frac{3 \cdot 10000}{3{,}14 \cdot (10^2 + 15^2 + 10 \cdot 15)} \approx 20{,}11\text{ (cm)}$.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> b) Độ dài đường sinh của xô là: $l = \sqrt{h^2 + (R_2 - R_1)^2} = \sqrt{20{,}11^2 + 5^2} \approx 20{,}72\text{ (cm)}$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Diện tích xung quanh của xô: $S_{xq} = \pi(R_1 + R_2)l \approx 3{,}14 \cdot (10 + 15) \cdot 20{,}72 \approx 1626{,}7\text{ (cm}^2\text{)}$.</div><div class="sol-step" id="ex-8-step-4"><strong>Bước 5:</strong> Do xô không nắp nên diện tích toàn phần chỉ cộng thêm đáy nhỏ: $S_{tp} = S_{xq} + \pi R_1^2 \approx 1626{,}7 + 100\pi \approx 1940{,}9\text{ (cm}^2\text{)}$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> $h \approx 20{,}11\text{ cm}; \quad S_{xq} \approx 1626{,}7\text{ cm}^2; \quad S_{tp} \approx 1940{,}9\text{ cm}^2$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VẬN DỤNG HÌNH CẦU &amp; HÌNH TRỤ</span>
+          <h2>Ví dụ 3: Thể tích bể chứa nước dạng hình ghép</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một bể chứa nước hình con nhộng gồm phần thân ở giữa là một hình trụ có chiều cao $h = 2\text{ m}$ và hai đầu là hai nửa hình cầu có đường kính $d = 2\text{ m}$. Hãy tính thể tích của bể chứa nước (làm tròn đến chữ số thập phân thứ hai).</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> Bán kính đáy hình trụ (cũng là bán kính của mỗi nửa hình cầu) là: $R = \frac{d}{2} = \frac{2}{2} = 1\text{ (m)}$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Hai nửa hình cầu ghép lại tạo thành một hình cầu trọn vẹn bán kính $R = 1\text{ m}$, nên $V_{\text{bể}} = V_{\text{trụ}} + V_{\text{cầu}}$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> Thể tích phần hình trụ: $V_{\text{trụ}} = \pi R^2 h = \pi \cdot 1^2 \cdot 2 = 2\pi\text{ (m}^3\text{)}$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> Thể tích phần hình cầu: $V_{\text{cầu}} = \frac{4}{3}\pi R^3 = \frac{4}{3}\pi \cdot 1^3 = \frac{4}{3}\pi\text{ (m}^3\text{)}$.</div><div class="sol-step" id="ex-9-step-4"><strong>Bước 5:</strong> Tổng thể tích bể chứa nước là: $V = 2\pi + \frac{4}{3}\pi = \frac{10\pi}{3} \approx 10{,}47\text{ (m}^3\text{)}$.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> $V = \frac{10\pi}{3} \approx 10{,}47\text{ m}^3$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CẢNH BÁO SAI LẦM PHỔ BIẾN</span>
+          <h2>4 Bẫy kinh điển thường gặp khi thi vào 10</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Thay nhầm trực tiếp đường kính $d$ vào vị trí của $R$ trong công thức $S, V$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn kiểm tra kỹ đề cho đường kính $d$ hay bán kính $R$; nếu cho $d$ phải tính ngay $R = \frac{d}{2}$ trước khi thay vào công thức.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Áp dụng máy móc công thức $S_{tp}$ kín hai đáy cho mọi vật dụng trong đời sống.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Xét thực tế vật thể: xô/chậu không nắp chỉ cộng $1$ đáy nhỏ $\pi R_1^2$; ống giấy hở hai đầu chỉ tính $S_{xq}$; mũ chú hề gồm $S_{xq\text{ nón}} + S_{\text{vành khăn}}$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Nhầm lẫn giữa chiều cao $h$ và đường sinh $l$ khi tính $S_{xq}$ và $V$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Diện tích xung quanh hình nón/nón cụt dùng đường sinh $l$; Thể tích dùng chiều cao $h$. Tính $l$ qua $l^2 = R^2 + h^2$ hoặc $l^2 = (R_2 - R_1)^2 + h^2$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Quên quy đổi đơn vị lít, $\text{m}$, $\text{cm}$ về cùng một hệ hoặc làm tròn $\pi$ quá sớm.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Nhớ $1\text{ lít} = 1\text{ dm}^3 = 1000\text{ cm}^3$ và $1\text{ m} = 100\text{ cm}$. Giữ $\pi$ trong quá trình rút gọn, chỉ bấm số thập phân ở bước kết luận.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LUYỆN TẬP TRẮC NGHIỆM</span>
+          <h2>Kiểm tra nhanh kiến thức trọng tâm</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Một viên pha lê hình nón được đặt vừa khít bên trong một hộp quà hình lập phương cạnh $20\text{ cm}$ (đáy nón nội tiếp mặt đáy hộp, đỉnh nón chạm tâm mặt trên). Diện tích xung quanh của viên pha lê là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$100\sqrt{5}\pi\text{ cm}^2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$200\sqrt{5}\pi\text{ cm}^2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$100\pi\text{ cm}^2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$2000\pi\text{ cm}^2$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Hình nón đặt vừa khít trong hộp lập phương cạnh $20\text{ cm}$ có bán kính đáy $R = \frac{20}{2} = 10\text{ cm}$, chiều cao $h = 20\text{ cm}$. Đường sinh $l = \sqrt{10^2 + 20^2} = 10\sqrt{5}\text{ cm}$. Vậy $S_{xq} = \pi R l = \pi \cdot 10 \cdot 10\sqrt{5} = 100\sqrt{5}\pi\text{ cm}^2$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Khi cắt một hình trụ bởi một mặt phẳng vuông góc với trục của hình trụ, thiết diện thu được là hình gì?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,1,this)"><span class="qz-key">A</span><span>Hình chữ nhật</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,1,this)"><span class="qz-key">B</span><span>Hình tròn</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,1,this)"><span class="qz-key">C</span><span>Hình tam giác cân</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,1,this)"><span class="qz-key">D</span><span>Hình elip</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Mặt phẳng vuông góc với trục của hình trụ thì song song với hai mặt đáy, nên thiết diện thu được là một hình tròn bằng với mặt đáy.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Một bể cá dạng hình cầu có đường kính $40\text{ cm}$. Người ta đổ lượng nước chiếm $\frac{2}{3}$ thể tích hình cầu. Lấy $\pi \approx 3{,}14$, thể tích nước cần đổ vào bể gần nhất với giá trị nào?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,0,this)"><span class="qz-key">A</span><span>$22328{,}89\text{ cm}^3$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,0,this)"><span class="qz-key">B</span><span>$33493{,}33\text{ cm}^3$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,0,this)"><span class="qz-key">C</span><span>$11164{,}44\text{ cm}^3$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,0,this)"><span class="qz-key">D</span><span>$178631{,}11\text{ cm}^3$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Bán kính bể cá hình cầu là $R = \frac{40}{2} = 20\text{ cm}$. Thể tích nước cần đổ là $V_{\text{nước}} = \frac{2}{3} \cdot \frac{4}{3}\pi R^3 = \frac{8}{9} \cdot 3{,}14 \cdot 20^3 \approx 22328{,}89\text{ cm}^3$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">GHI NHỚ TRỌNG TÂM</span>
+          <h2>Tổng kết chuyên đề &amp; Ghi nhớ nhanh</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Hình trụ</strong> $(R, h)$: $S_{xq} = 2\pi Rh$; $S_{tp} = 2\pi R(h+R)$; $V = \pi R^2 h = \frac{R \cdot S_{xq}}{2}$.</li><li><strong>Hình nón</strong> $(R, h, l)$: $l^2 = R^2 + h^2$; $S_{xq} = \pi Rl$; $S_{tp} = \pi R(l+R)$; $V = \frac{1}{3}\pi R^2 h$.</li><li><strong>Hình nón cụt</strong> $(R_1 &lt; R_2, h, l)$: $l = \sqrt{h^2 + (R_2 - R_1)^2}$; $S_{xq} = \pi l(R_1 + R_2)$; $V = \frac{1}{3}\pi h(R_1^2 + R_2^2 + R_1 R_2)$.</li><li><strong>Hình cầu</strong> $(R)$: $S = 4\pi R^2 = \pi d^2$; $V = \frac{4}{3}\pi R^3 = \frac{2}{3}V_{\text{trụ ngoại tiếp}}$.</li><li><strong>Kỹ năng hình thực tế</strong>: Phân tách hình ghép (trụ + cầu, nón + vành khăn), xác định đúng mặt hở/kín và bài toán nước dâng ($V_{\text{vật}} = S_{\text{đáy}} \cdot h_{\text{dâng}}$).</li><li><strong>Kỷ luật tính toán</strong>: Đổi đúng $1\text{ lít} = 1\text{ dm}^3 = 1000\text{ cm}^3$, phân biệt $d$ và $R$, giữ $\pi$ đến bước cuối rồi mới làm tròn.</li></ul>
+          <div class="summary-cta">🎯 Nắm chắc bộ 4 khối tròn xoay (Trụ – Nón – Nón cụt – Cầu) cùng 4 bước mô hình hóa thực tế, học sinh sẽ giải gọn và chính xác câu Hình học không gian trong đề thi vào 10!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Hình Trụ, Hình Nón, Hình Nón Cụt &amp; Hình Cầu</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu bài học &amp; Trọng tâm thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>1. Hình trụ: Thiết diện &amp; Công thức cốt lõi</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>2. Hình nón: Từ hình quạt tròn đến công thức</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>3. Hình nón cụt: Quan hệ kích thước &amp; Công thức</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>4. Hình cầu &amp; Mặt cầu</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>5. Quy trình 4 bước giải Toán thực tế Hình khối</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Bài toán mực nước dâng trong cốc hình trụ</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Kích thước &amp; Diện tích chiếc xô hình nón cụt</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Thể tích bể chứa nước dạng hình ghép</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 Bẫy kinh điển thường gặp khi thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức trọng tâm</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết chuyên đề &amp; Ghi nhớ nhanh</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch10_hinh_khoi_thuc_tien';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Hệ thức lượng, Tỉ số lượng giác góc nhọn &amp; Giải tam giác vuông thực tế</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Hệ thức lượng, Tỉ số lượng giác góc nhọn &amp; Giải tam giác vuông thực tế</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">TOÁN 9 • CHƯƠNG 4 • HÌNH HỌC</div>
+          <h1 class="cover-title">Hệ Thức Lượng, Tỉ Số Lượng Giác &amp; Giải Tam Giác Vuông Thực Tế</h1>
+          <p class="cover-sub">Chuyên đề trọng tâm Hình học 9 &amp; Luyện thi vào lớp 10 (Tổng hợp bài giảng Thầy Đỗ Văn Bảo)</p>
+          <div class="cover-pills"><span class="cover-pill">Hệ thức cạnh &amp; đường cao</span><span class="cover-pill">Sin - Cos - Tan - Cot</span><span class="cover-pill">Hai góc phụ nhau</span><span class="cover-pill">Giải tam giác vuông &amp; thường</span><span class="cover-pill">Toán thực tế vào 10</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">MỤC TIÊU CHUYÊN ĐỀ</span>
+          <h2>Mục tiêu bài học &amp; Kỹ năng cần đạt</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Thành thạo hệ thức lượng trong tam giác vuông</h3>
+              </div>
+              <div class="card-body">Nắm vững $5$ hệ thức giữa cạnh và đường cao trong tam giác vuông cùng định lý Py-ta-go để tính nhanh độ dài và chứng minh đẳng thức hình học.</div>
+              <div class="card-note">💡 Nền tảng bài toán hình tổng hợp</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🧭</span>
+                <h3>Làm chủ tỉ số lượng giác góc nhọn</h3>
+              </div>
+              <div class="card-body">Xác định chính xác $\sin, \cos, \tan, \cot$ của góc nhọn, ghi nhớ bảng giá trị góc đặc biệt $30^\circ, 45^\circ, 60^\circ$ và quy tắc hai góc phụ nhau.</div>
+              <div class="card-note">💡 Không nhầm lẫn cạnh đối – cạnh kề</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔺</span>
+                <h3>Giải tam giác vuông &amp; tam giác thường</h3>
+              </div>
+              <div class="card-body">Giải thành thạo tam giác vuông (biết $1$ cạnh + $1$ góc hoặc $2$ cạnh) và biết kẻ đường cao phụ để giải tam giác thường.</div>
+              <div class="card-note">💡 Linh hoạt dựng đường cao phụ</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Vận dụng giải bài toán thực tế thi vào 10</h3>
+              </div>
+              <div class="card-body">Mô hình hóa các bài toán đo chiều cao cột cờ, góc tia nắng, ca nô vượt sông... thành tam giác vuông để tính toán chuẩn xác.</div>
+              <div class="card-note">💡 Dạng câu 0,75 – 1 điểm đề thi vào 10</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 1</span>
+          <h2>Hệ thức giữa cạnh và đường cao trong tam giác vuông</h2>
+        </div>
+        <p class="slide-sub">Xét $\triangle ABC$ vuông tại $A$, đường cao $AH = h$; đặt $BC = a, AC = b, AB = c, BH = c&#x27;, CH = b&#x27;$</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">1. Định lý Py-ta-go</div>
+              <div class="formula-math">$$a^2 = b^2 + c^2$$</div>
+              <div class="formula-cond">$\triangle ABC$ vuông tại $A$, cạnh huyền $a = b&#x27; + c&#x27;$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">2. Cạnh góc vuông &amp; Hình chiếu</div>
+              <div class="formula-math">$$b^2 = a \cdot b&#x27;, \qquad c^2 = a \cdot c&#x27;$$</div>
+              <div class="formula-cond">$b&#x27;, c&#x27;$ lần lượt là hình chiếu của $b, c$ trên $a$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">3. Đường cao &amp; Hai hình chiếu</div>
+              <div class="formula-math">$$h^2 = b&#x27; \cdot c&#x27;$$</div>
+              <div class="formula-cond">$AH = h \perp BC$, $H$ nằm giữa $B$ và $C$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">4. Tích đường cao &amp; Cạnh huyền</div>
+              <div class="formula-math">$$a \cdot h = b \cdot c$$</div>
+              <div class="formula-cond">Suy ra từ hai cách tính diện tích $\triangle ABC$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">5. Nghịch đảo bình phương đường cao</div>
+              <div class="formula-math">$$\frac{1}{h^2} = \frac{1}{b^2} + \frac{1}{c^2}$$</div>
+              <div class="formula-cond">Thuận tiện tính $h$ khi biết hai cạnh góc vuông $b, c$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">6. Tỉ số hai hình chiếu</div>
+              <div class="formula-math">$$\frac{c&#x27;}{b&#x27;} = \frac{c^2}{b^2}$$</div>
+              <div class="formula-cond">Suy trực tiếp từ $c^2 = a c&#x27;$ và $b^2 = a b&#x27;$</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 2</span>
+          <h2>Tỉ số lượng giác góc nhọn &amp; Hai góc phụ nhau</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Định nghĩa &amp; Công thức liên hệ cơ bản</h3>
+                <ul><li>Xét $\triangle ABC$ vuông tại $A$, góc nhọn $\widehat{B}$ (đối $AC$, kề $AB$, huyền $BC$):</li><li>$\sin B = \dfrac{\text{Đối}}{\text{Huyền}} = \dfrac{AC}{BC}$ ; $\cos B = \dfrac{\text{Kề}}{\text{Huyền}} = \dfrac{AB}{BC}$</li><li>$\tan B = \dfrac{\text{Đối}}{\text{Kề}} = \dfrac{AC}{AB}$ ; $\cot B = \dfrac{\text{Kề}}{\text{Đối}} = \dfrac{AB}{AC}$</li><li>Với mọi góc nhọn $\alpha$ ($0^\circ &lt; \alpha &lt; 90^\circ$): $0 &lt; \sin\alpha, \cos\alpha &lt; 1$</li><li>Hệ thức cơ bản: $\sin^2\alpha + \cos^2\alpha = 1$; $\tan\alpha \cdot \cot\alpha = 1$; $\tan\alpha = \dfrac{\sin\alpha}{\cos\alpha}$, $\cot\alpha = \dfrac{\cos\alpha}{\sin\alpha}$</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 330 200" class="slide-svg" role="img" aria-label="Tam giác vuông ABC đường cao AH">
+        <polygon points="40,160 115,38 290,160" fill="rgba(45,74,62,0.08)" stroke="#2D4A3E" stroke-width="2.5"/>
+        <line x1="115" y1="38" x2="115" y2="160" stroke="#B85D3B" stroke-width="2.2" stroke-dasharray="5 3"/>
+        <polyline points="115,148 127,148 127,160" fill="none" stroke="#B85D3B" stroke-width="1.6"/>
+        <polyline points="106,50 118,57 125,45" fill="none" stroke="#2D4A3E" stroke-width="1.6"/>
+        <text x="110" y="28" font-size="14" font-weight="bold" fill="currentColor">A</text>
+        <text x="26" y="170" font-size="14" font-weight="bold" fill="currentColor">B</text>
+        <text x="294" y="170" font-size="14" font-weight="bold" fill="currentColor">C</text>
+        <text x="109" y="178" font-size="14" font-weight="bold" fill="#B85D3B">H</text>
+        <text x="64" y="92" font-size="13" font-weight="bold" fill="#2D4A3E">c</text>
+        <text x="205" y="92" font-size="13" font-weight="bold" fill="#2D4A3E">b</text>
+        <text x="122" y="108" font-size="13" font-weight="bold" fill="#B85D3B">h</text>
+        <text x="72" y="176" font-size="12" fill="currentColor">c'</text>
+        <text x="200" y="176" font-size="12" fill="currentColor">b'</text>
+        <text x="165" y="194" font-size="12" font-weight="bold" fill="currentColor">a = b' + c'</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 3</span>
+          <h2>Giá trị lượng giác góc đặc biệt &amp; Tính chất biến thiên</h2>
+        </div>
+        <p class="slide-sub">Ghi nhớ nhanh bảng giá trị $30^\circ - 45^\circ - 60^\circ$ và quy tắc so sánh tỉ số lượng giác</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Góc đặc biệt $30^\circ$</h3>
+              </div>
+              <div class="card-body">$\sin 30^\circ = \dfrac{1}{2}, \quad \cos 30^\circ = \dfrac{\sqrt{3}}{2}$&lt;br&gt;$\tan 30^\circ = \dfrac{\sqrt{3}}{3}, \quad \cot 30^\circ = \sqrt{3}$</div>
+              <div class="card-note">💡 Dựng từ nửa tam giác đều cạnh $a$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📏</span>
+                <h3>Góc đặc biệt $45^\circ$</h3>
+              </div>
+              <div class="card-body">$\sin 45^\circ = \cos 45^\circ = \dfrac{\sqrt{2}}{2}$&lt;br&gt;$\tan 45^\circ = \cot 45^\circ = 1$</div>
+              <div class="card-note">💡 Dựng từ tam giác vuông cân cạnh $a$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Góc đặc biệt $60^\circ$</h3>
+              </div>
+              <div class="card-body">$\sin 60^\circ = \dfrac{\sqrt{3}}{2}, \quad \cos 60^\circ = \dfrac{1}{2}$&lt;br&gt;$\tan 60^\circ = \sqrt{3}, \quad \cot 60^\circ = \dfrac{\sqrt{3}}{3}$</div>
+              <div class="card-note">💡 Phụ với $30^\circ$: đổi $\sin \leftrightarrow \cos$, $\tan \leftrightarrow \cot$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📈</span>
+                <h3>Chiều biến thiên ($0^\circ &lt; \alpha &lt; 90^\circ$)</h3>
+              </div>
+              <div class="card-body">Khi $\alpha$ tăng từ $0^\circ$ đến $90^\circ$: $\sin\alpha$ và $\tan\alpha$ cùng &lt;strong&gt;tăng&lt;/strong&gt;; $\cos\alpha$ và $\cot\alpha$ cùng &lt;strong&gt;giảm&lt;/strong&gt;. Luôn có $\tan\alpha &gt; \sin\alpha$ và $\cot\alpha &gt; \cos\alpha$.</div>
+              <div class="card-note">💡 Dùng để so sánh các tỉ số lượng giác không cần máy tính</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 4</span>
+          <h2>Hệ thức giữa cạnh và góc trong tam giác vuông</h2>
+        </div>
+        <p class="slide-sub">Xét $\triangle ABC$ vuông tại $A$ ($BC = a, AC = b, AB = c$): cạnh góc vuông bằng cạnh huyền nhân sin/cos hoặc cạnh góc vuông kia nhân tan/cot</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">1. Cạnh huyền &amp; Sin góc đối</div>
+              <div class="formula-math">$$b = a \cdot \sin B, \qquad c = a \cdot \sin C$$</div>
+              <div class="formula-cond">$\triangle ABC$ vuông tại $A$; tìm cạnh góc vuông qua cạnh huyền và góc đối</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">2. Cạnh huyền &amp; Cosin góc kề</div>
+              <div class="formula-math">$$b = a \cdot \cos C, \qquad c = a \cdot \cos B$$</div>
+              <div class="formula-cond">$\triangle ABC$ vuông tại $A$; tìm cạnh góc vuông qua cạnh huyền và góc kề</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">3. Cạnh góc vuông kia &amp; Tang góc đối</div>
+              <div class="formula-math">$$b = c \cdot \tan B, \qquad c = b \cdot \tan C$$</div>
+              <div class="formula-cond">$\triangle ABC$ vuông tại $A$; tìm cạnh góc vuông qua cạnh góc vuông kia &amp; góc đối</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">4. Cạnh góc vuông kia &amp; Cotang góc kề</div>
+              <div class="formula-math">$$b = c \cdot \cot C, \qquad c = b \cdot \cot B$$</div>
+              <div class="formula-cond">$\triangle ABC$ vuông tại $A$; tìm cạnh góc vuông qua cạnh góc vuông kia &amp; góc kề</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHƯƠNG PHÁP GIẢI TOÁN</span>
+          <h2>Phương pháp giải tam giác &amp; Bài toán thực tế</h2>
+        </div>
+        <p class="slide-sub">Quy trình 4 dạng toán trọng tâm thường xuất hiện trong đề kiểm tra và đề thi vào lớp 10</p>
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Dạng 1: Giải tam giác vuông khi biết 1 cạnh và 1 góc nhọn</strong>
+                <div>Tính góc nhọn còn lại theo công thức $\widehat{C} = 90^\circ - \widehat{B}$. Áp dụng trực tiếp hệ thức cạnh – góc ($b = a\sin B$, $b = c\tan B$, hoặc $a = \frac{b}{\sin B}$) để tìm hai cạnh chưa biết.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Dạng 2: Giải tam giác vuông khi biết độ dài 2 cạnh</strong>
+                <div>Dùng định lý Py-ta-go tính độ dài cạnh còn lại. Sử dụng $\sin, \cos$ hoặc $\tan$ (bấm máy $\text{SHIFT} + \sin/\cos/\tan$) tìm một góc nhọn rồi suy ra góc nhọn thứ hai.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Dạng 3: Giải tam giác thường (kẻ đường cao phụ)</strong>
+                <div>Kẻ thêm đường cao phụ (chẳng hạn $AH \perp BC$) để chia tam giác thành hai tam giác vuông $\triangle ABH$ và $\triangle ACH$. Tính $AH, BH \Rightarrow CH$, sau đó dùng Py-ta-go và tỉ số lượng giác tính cạnh và góc còn lại.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>Dạng 4: Bài toán thực tế (đo chiều cao, góc nâng/hạ, chuyển động)</strong>
+                <div>Đổi thống nhất đơn vị đo (m, km, giờ, phút). Vẽ hình mô hình hóa thành tam giác vuông, xác định đúng góc giữa tia nắng/đường đi với phương ngang hoặc phương vuông góc bờ, tính toán và làm tròn kết quả cuối cùng.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 1</span>
+          <h2>Ví dụ 1: Tính cạnh &amp; hình chiếu bằng hệ thức lượng</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho $\triangle ABC$ vuông tại $A$, đường cao $AH$ ($H \in BC$). Biết $AB = 24$, $BH = 3x$, $CH = 5x$ ($x &gt; 0$). Hãy tìm $x$ và độ dài cạnh $y = AC$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> Tính độ dài cạnh huyền $BC$ theo $x$: $BC = BH + CH = 3x + 5x = 8x$.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> Áp dụng hệ thức cạnh góc vuông và hình chiếu trong $\triangle ABC$ vuông tại $A$: $AB^2 = BC \cdot BH \Rightarrow 24^2 = 8x \cdot 3x = 24x^2$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> Giải phương trình: $x^2 = \frac{24^2}{24} = 24 \Rightarrow x = \sqrt{24} = 2\sqrt{6}$ (do $x &gt; 0$).</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Áp dụng tiếp hệ thức cho cạnh $AC$: $y^2 = AC^2 = BC \cdot CH = 8x \cdot 5x = 40x^2 = 40 \cdot 24 = 960 \Rightarrow y = \sqrt{960} = 8\sqrt{15}$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $x = 2\sqrt{6}$ và $y = AC = 8\sqrt{15}$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 2</span>
+          <h2>Ví dụ 2: Giải tam giác thường bằng đường cao phụ</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho $\triangle ABC$ có $AB = 6$, $BC = 8$ và $\widehat{B} = 70^\circ$. Hãy giải tam giác $ABC$ (làm tròn cạnh đến chữ số thập phân thứ hai, góc làm tròn đến phút).</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> Kẻ đường cao $AH \perp BC$ ($H \in BC$). Vì $\widehat{B} = 70^\circ &lt; 90^\circ$ nên $H$ nằm giữa $B$ và $C$ (hoặc thuộc tia $BC$), xét $\triangle ABH$ vuông tại $H$:</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> Tính đường cao $AH$ và đoạn $BH$: $AH = AB \cdot \sin B = 6 \cdot \sin 70^\circ \approx 5{,}64$; $BH = AB \cdot \cos B = 6 \cdot \cos 70^\circ \approx 2{,}05$.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> Suy ra độ dài đoạn $HC$: $HC = BC - BH \approx 8 - 2{,}05 = 5{,}95$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Xét $\triangle ACH$ vuông tại $H$: $\tan C = \frac{AH}{HC} \approx \frac{5{,}64}{5{,}95} \Rightarrow \widehat{C} \approx 43^\circ 28&#x27;$; và $AC = \sqrt{AH^2 + HC^2} \approx \sqrt{5{,}64^2 + 5{,}95^2} = \sqrt{67{,}2121} \approx 8{,}20$.</div><div class="sol-step" id="ex-8-step-4"><strong>Bước 5:</strong> Tính góc còn lại: $\widehat{A} = 180^\circ - \widehat{B} - \widehat{C} \approx 180^\circ - 70^\circ - 43^\circ 28&#x27; = 66^\circ 32&#x27;$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> $AC \approx 8{,}20$; $\widehat{C} \approx 43^\circ 28&#x27;$; $\widehat{A} \approx 66^\circ 32&#x27;$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 3</span>
+          <h2>Ví dụ 3: Bài toán thực tế ca nô vượt sông</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một ca nô đi qua một khúc sông rộng $2500\text{ m}$ với vận tốc $36\text{ km/h}$ mất $5$ phút. Do dòng nước chảy mạnh, đường đi của ca nô tạo với đường vuông góc bờ một góc $\alpha$. Tính góc $\alpha$ (làm tròn đến phút) và khoảng cách từ điểm đến thực tế của ca nô đến vị trí nếu đi vuông góc bờ (làm tròn đến mét).</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> Đổi đơn vị thời gian và tính quãng đường thực tế $AC$ ca nô đi được: $5\text{ phút} = \frac{1}{12}\text{ giờ} \Rightarrow AC = v \cdot t = 36 \cdot \frac{1}{12} = 3\text{ km} = 3000\text{ m}$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Mô hình hóa bằng $\triangle ABC$ vuông tại $B$, trong đó $AB = 2500\text{ m}$ là chiều rộng khúc sông (vuông góc bờ), $AC = 3000\text{ m}$ là quãng đường đi thực tế và $\alpha = \widehat{BAC}$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> Tính góc lệch $\alpha$: $\cos\alpha = \frac{AB}{AC} = \frac{2500}{3000} = \frac{5}{6} \Rightarrow \alpha \approx 33^\circ 33&#x27;$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> Tính khoảng cách trôi dạt $BC$ theo định lý Py-ta-go: $BC = \sqrt{AC^2 - AB^2} = \sqrt{3000^2 - 2500^2} = \sqrt{2\,750\,000} \approx 1658\text{ m}$.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> Góc lệch $\alpha \approx 33^\circ 33&#x27;$ và khoảng cách trôi dạt $BC \approx 1658\text{ m}$</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CẢNH BÁO LỖI SAI</span>
+          <h2>4 bẫy mất điểm thường gặp khi thi vào lớp 10</h2>
+        </div>
+        <p class="slide-sub">Tránh ngay những sai sót phổ biến để bảo toàn trọn vẹn điểm Hình học 9</p>
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Xác định nhầm cạnh đối và cạnh kề khi tam giác vuông bị xoay hướng hoặc đổi từ góc $B$ sang góc $C$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn kiểm tra kỹ góc đang xét để xác định đúng cạnh đối – cạnh kề; nhớ rằng cạnh huyền luôn đối diện góc vuông $90^\circ$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Áp dụng hệ thức lượng ($b^2 = ab&#x27;$, $h^2 = b&#x27;c&#x27;$) hoặc tỉ số lượng giác trực tiếp vào tam giác KHÔNG vuông.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Chỉ áp dụng trực tiếp khi tam giác đã vuông; nếu là tam giác thường, bắt buộc phải kẻ đường cao phụ trước khi dùng $\sin, \cos, \tan, \cot$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Nhầm $\frac{1}{h} = \frac{1}{b} + \frac{1}{c}$ hoặc ghép sai hình chiếu ($b^2 = a \cdot c&#x27;$).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Nhớ đúng công thức $\frac{1}{h^2} = \frac{1}{b^2} + \frac{1}{c^2}$ (có bình phương), và $b&#x27;$ là hình chiếu của $b$, $c&#x27;$ là hình chiếu của $c$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Quên đổi phút sang giờ / ki-lô-mét sang mét trong bài thực tế, hoặc để máy tính ở chế độ Radian ($\text{Rad}$).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Quy đổi thống nhất về cùng một đơn vị (VD: mét và giờ/phút) ngay từ đầu; kiểm tra chế độ máy tính ở $\text{Deg}$ (độ) và giữ nhiều chữ số thập phân ở bước trung gian.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">TRẮC NGHIỆM CỦNG CỐ</span>
+          <h2>Kiểm tra nhanh kiến thức trọng tâm</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Cho $\triangle ABC$ vuông tại $A$, đường cao $AH$. Biết $BH = 4\text{ cm}$ và $CH = 9\text{ cm}$. Độ dài đường cao $AH$ và cạnh $AB$ lần lượt là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$AH = 6\text{ cm},\; AB = 2\sqrt{13}\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$AH = 6{,}5\text{ cm},\; AB = 6\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$AH = 6\text{ cm},\; AB = 3\sqrt{13}\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$AH = 36\text{ cm},\; AB = 52\text{ cm}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Áp dụng hệ thức lượng trong $\triangle ABC$ vuông tại $A$ ($AH \perp BC$): $AH^2 = BH \cdot CH = 4 \cdot 9 = 36 \Rightarrow AH = 6\text{ cm}$; $BC = 4 + 9 = 13\text{ cm}$ nên $AB^2 = BC \cdot BH = 13 \cdot 4 = 52 \Rightarrow AB = 2\sqrt{13}\text{ cm}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Cho $\triangle ABC$ vuông tại $C$ có $AC = 6,\; BC = 4$. Giá trị của $\sin A$ và $\cot B$ lần lượt là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,1,this)"><span class="qz-key">A</span><span>$\sin A = \frac{3\sqrt{13}}{13},\; \cot B = \frac{3}{2}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,1,this)"><span class="qz-key">B</span><span>$\sin A = \frac{2\sqrt{13}}{13},\; \cot B = \frac{2}{3}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,1,this)"><span class="qz-key">C</span><span>$\sin A = \frac{2\sqrt{13}}{13},\; \cot B = \frac{3}{2}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,1,this)"><span class="qz-key">D</span><span>$\sin A = \frac{2}{3},\; \cot B = \frac{3\sqrt{13}}{13}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Vì $\triangle ABC$ vuông tại $C$ nên cạnh huyền $AB = \sqrt{AC^2 + BC^2} = \sqrt{6^2 + 4^2} = 2\sqrt{13}$. Do đó $\sin A = \frac{BC}{AB} = \frac{4}{2\sqrt{13}} = \frac{2\sqrt{13}}{13}$ và $\cot B = \frac{BC}{AC} = \frac{4}{6} = \frac{2}{3}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Một cột đèn cao $8\text{ m}$ có bóng trên mặt đất dài $4\text{ m}$ (tính từ chân cột đèn đến đầu bóng). Góc $\alpha$ tạo bởi tia nắng chiếu từ đỉnh đèn với mặt đất gần bằng giá trị nào sau đây?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,2,this)"><span class="qz-key">A</span><span>$26^\circ 34&#x27;$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,2,this)"><span class="qz-key">B</span><span>$30^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,2,this)"><span class="qz-key">C</span><span>$63^\circ 26&#x27;$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,2,this)"><span class="qz-key">D</span><span>$60^\circ$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Xét tam giác vuông tạo bởi cột đèn, bóng trên mặt đất và tia nắng, ta có $\tan\alpha = \frac{\text{chiều cao}}{\text{độ dài bóng}} = \frac{8}{4} = 2 \Rightarrow \alpha \approx 63^\circ 26&#x27;$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">TỔNG KẾT BÀI HỌC</span>
+          <h2>Tổng kết chuyên đề &amp; Ghi nhớ cốt lõi</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li>&lt;strong&gt;5 hệ thức lượng trong tam giác vuông:&lt;/strong&gt; $a^2 = b^2 + c^2$; $b^2 = a b&#x27;$; $c^2 = a c&#x27;$; $h^2 = b&#x27;c&#x27;$; $ah = bc$; $\frac{1}{h^2} = \frac{1}{b^2} + \frac{1}{c^2}$.</li><li>&lt;strong&gt;Tỉ số lượng giác góc nhọn:&lt;/strong&gt; $\sin = \frac{\text{Đối}}{\text{Huyền}}$, $\cos = \frac{\text{Kề}}{\text{Huyền}}$, $\tan = \frac{\text{Đối}}{\text{Kề}}$, $\cot = \frac{\text{Kề}}{\text{Đối}}$.</li><li>&lt;strong&gt;Liên hệ &amp; Hai góc phụ nhau:&lt;/strong&gt; $\sin^2\alpha + \cos^2\alpha = 1$; $\tan\alpha \cdot \cot\alpha = 1$; với $\alpha + \beta = 90^\circ$ thì $\sin\alpha = \cos\beta$, $\tan\alpha = \cot\beta$.</li><li>&lt;strong&gt;Giá trị góc đặc biệt ($30^\circ, 45^\circ, 60^\circ$):&lt;/strong&gt; Ghi nhớ chính xác để tính toán nhanh không cần máy tính trong các bài toán rút gọn và chứng minh.</li><li>&lt;strong&gt;Hệ thức cạnh &amp; góc:&lt;/strong&gt; Cạnh góc vuông $=$ Cạnh huyền $\times \sin$ (đối) / $\cos$ (kề) $=$ Cạnh góc vuông kia $\times \tan$ (đối) / $\cot$ (kề).</li><li>&lt;strong&gt;Chiến thuật bài thực tế &amp; tam giác thường:&lt;/strong&gt; Mô hình hóa thành tam giác vuông (kẻ đường cao phụ nếu cần), đồng bộ đơn vị đo và chỉ làm tròn ở kết quả cuối cùng.</li></ul>
+          <div class="summary-cta">🎯 Nắm chắc tam giác vuông làm gốc: mọi bài toán hệ thức lượng, tỉ số lượng giác hay giải toán thực tế vào lớp 10 đều quy về xác định đúng tam giác vuông, đúng cạnh đối – kề – huyền!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Hệ Thức Lượng, Tỉ Số Lượng Giác &amp; Giải Tam Giác Vuông Thực Tế</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu bài học &amp; Kỹ năng cần đạt</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Hệ thức giữa cạnh và đường cao trong tam giác vuông</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Tỉ số lượng giác góc nhọn &amp; Hai góc phụ nhau</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Giá trị lượng giác góc đặc biệt &amp; Tính chất biến thiên</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Hệ thức giữa cạnh và góc trong tam giác vuông</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Phương pháp giải tam giác &amp; Bài toán thực tế</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Tính cạnh &amp; hình chiếu bằng hệ thức lượng</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Giải tam giác thường bằng đường cao phụ</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Bài toán thực tế ca nô vượt sông</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 bẫy mất điểm thường gặp khi thi vào lớp 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức trọng tâm</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết chuyên đề &amp; Ghi nhớ cốt lõi</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch04_he_thuc_luong_tam_giac_vuong';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

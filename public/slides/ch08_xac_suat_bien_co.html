@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Không gian mẫu, Biến cố ngẫu nhiên &amp; Xác suất của biến cố (KNTT Ch.8)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Không gian mẫu, Biến cố ngẫu nhiên &amp; Xác suất của biến cố (KNTT Ch.8)</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 8 • XÁC SUẤT &amp; THỐNG KÊ • ÔN THI VÀO 10</div>
+          <h1 class="cover-title">Không gian mẫu, Biến cố ngẫu nhiên &amp; Xác suất của biến cố</h1>
+          <p class="cover-sub">Tổng hợp trọn vẹn lý thuyết SGK Toán 9 (KNTT), 4 mô hình phép thử kinh điển, kỹ thuật đếm nhanh và các dạng toán xác suất trọng tâm trong đề kiểm tra HK2 &amp; tuyển sinh vào 10.</p>
+          <div class="cover-pills"><span class="cover-pill">Phép thử ngẫu nhiên</span><span class="cover-pill">Không gian mẫu Ω</span><span class="cover-pill">Kết quả thuận lợi</span><span class="cover-pill">Xác suất P(E) = n(E)/n(Ω)</span><span class="cover-pill">Mô hình đồng khả năng</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Mục tiêu bài học &amp; Trọng tâm thi vào 10</h2>
+        </div>
+        <p class="slide-sub">4 năng lực cốt lõi cần làm chủ sau chuyên đề Chương 8</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Nhận diện phép thử &amp; Không gian mẫu</h3>
+              </div>
+              <div class="card-body">Mô tả chính xác không gian mẫu $\Omega$ và đếm đúng số phần tử $n(\Omega)$ qua bảng kẻ ô, sơ đồ cây hoặc liệt kê có thứ tự.</div>
+              <div class="card-note">💡 Nền tảng tránh đếm thiếu, đếm lặp</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚖️</span>
+                <h3>Hiểu rõ tính đồng khả năng</h3>
+              </div>
+              <div class="card-body">Phân biệt phép thử có các kết quả đồng khả năng, xác định đúng các kết quả thuận lợi cho biến cố $E$ và tính $n(E)$.</div>
+              <div class="card-note">💡 Điều kiện bắt buộc để dùng công thức cổ điển</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎲</span>
+                <h3>Thành thạo 4 mô hình xác suất</h3>
+              </div>
+              <div class="card-body">Xử lý trôi chảy mô hình tung đồng xu, gieo xúc xắc, rút thẻ/lấy bi (đồng thời, có hoàn lại, không hoàn lại) và chọn số tự nhiên.</div>
+              <div class="card-note">💡 Chiếm 0,5 – 1,5 điểm đề HK2 &amp; vào 10</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚡</span>
+                <h3>Giải nhanh bài toán thực tế &amp; tìm ngược</h3>
+              </div>
+              <div class="card-body">Vận dụng biến cố đối $\overline{E}$, công thức tìm ngược $n(\Omega) = \dfrac{n(E)}{P(E)}$ và tránh trọn vẹn bẫy đề thi tuyển sinh.</div>
+              <div class="card-note">💡 Câu phân loại thực tế chương trình mới</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">KHÁI NIỆM NỀN TẢNG</span>
+          <h2>Phép thử ngẫu nhiên, Không gian mẫu &amp; Biến cố</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Định nghĩa chuẩn SGK KNTT</h3>
+                <ul><li><strong>Phép thử ngẫu nhiên</strong> (gọi tắt là *phép thử*): Là một hoặc một số hành động, thực nghiệm tiến hành liên tiếp hay đồng thời mà kết quả không biết trước được, nhưng <strong>liệt kê được tất cả các kết quả có thể xảy ra</strong>.</li><li><strong>Không gian mẫu</strong> (kí hiệu $\Omega$): Tập hợp tất cả các kết quả có thể xảy ra của phép thử. Số phần tử của không gian mẫu kí hiệu là $n(\Omega)$.</li><li><strong>Biến cố ngẫu nhiên</strong> (kí hiệu $A, B, E, \dots$): Sự kiện có thể xảy ra hoặc không xảy ra khi thực hiện phép thử.</li><li><strong>Kết quả thuận lợi cho biến cố $E$</strong>: Kết quả của phép thử $T$ làm cho biến cố $E$ xảy ra. Số kết quả thuận lợi kí hiệu là $n(E)$.</li></ul>
+              </div>
+              
+              <div class="col-box accent">
+                <h3>Ví dụ minh họa trực quan</h3>
+                <ul><li><strong>Tung $1$ đồng xu cân đối:</strong> $\Omega = \{S; N\} \Rightarrow n(\Omega) = 2$ ($S$: Sấp, $N$: Ngửa).</li><li><strong>Gieo $1$ con xúc xắc $6$ mặt cân đối:</strong> $\Omega = \{1; 2; 3; 4; 5; 6\} \Rightarrow n(\Omega) = 6$.</li><li>Xét biến cố $E$: &quot;Xuất hiện mặt có số chấm là số nguyên tố&quot; $\Rightarrow E = \{2; 3; 5\} \Rightarrow n(E) = 3$.</li><li><strong>Lưu ý phân biệt:</strong> Tập kết quả thuận lợi luôn là một tập con của $\Omega$ nên luôn có $0 \le n(E) \\le n(\Omega)$.</li></ul>
+              </div>
+            
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">4 MÔ HÌNH PHÉP THỬ KINH ĐIỂN</span>
+          <h2>Xác định Không gian mẫu Ω theo 4 mô hình kinh điển</h2>
+        </div>
+        <p class="slide-sub">Phân biệt chính xác phép thử 1 bước, 2 bước có thứ tự và lấy đồng thời</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🪙</span>
+                <h3>Mô hình 1: Tung đồng xu</h3>
+              </div>
+              <div class="card-body">Tung $1$ đồng xu $2$ lần (hoặc tung $2$ đồng xu phân biệt): $\Omega = \{(S;S),\ (S;N),\ (N;S),\ (N;N)\} \Rightarrow n(\Omega) = 2^2 = 4$. Tung $3$ lần: $n(\Omega) = 2^3 = 8$.</div>
+              <div class="card-note">💡 Luôn phân biệt $(S;N)$ và $(N;S)$ để giữ tính đồng khả năng!</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎲</span>
+                <h3>Mô hình 2: Gieo con xúc xắc</h3>
+              </div>
+              <div class="card-body">Gieo $1$ con xúc xắc $2$ lần (hoặc $2$ con xúc xắc cân đối): $\Omega = \{(i; j) \mid 1 \le i, j \le 6\}$. Số phần tử: $n(\Omega) = 6 \times 6 = 36$.</div>
+              <div class="card-note">💡 Dùng bảng kẻ ô $6 \times 6$ để đếm tổng, hiệu, tích hai mặt cực nhanh</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🃏</span>
+                <h3>Mô hình 3: Rút thẻ / Lấy bóng ($N$ vật khác nhau)</h3>
+              </div>
+              <div class="card-body">• <strong>Lấy $1$ vật:</strong> $n(\Omega) = N$.\n• <strong>Lấy lần lượt $2$ vật CÓ hoàn lại:</strong> $n(\Omega) = N^2$.\n• <strong>Lấy lần lượt $2$ vật KHÔNG hoàn lại:</strong> $n(\Omega) = N(N - 1)$.\n• <strong>Lấy đồng thời $2$ vật (không thứ tự):</strong> $n(\Omega) = \dfrac{N(N-1)}{2}$.</div>
+              <div class="card-note">💡 Đọc kỹ từ khóa: &#x27;đồng thời&#x27;, &#x27;lần lượt trả lại&#x27;, &#x27;không trả lại&#x27;</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔢</span>
+                <h3>Mô hình 4: Chọn số &amp; Chọn theo nhóm</h3>
+              </div>
+              <div class="card-body">• <strong>Chọn $1$ số nguyên từ $a$ đến $b$:</strong> $n(\Omega) = b - a + 1$.\n• <strong>Chọn $1$ từ nhóm A ($m$ phần tử) và $1$ từ nhóm B ($k$ phần tử):</strong> $n(\Omega) = m \cdot k$.</div>
+              <div class="card-note">💡 VD: Chọn $1$ áo trong $3$ áo, $1$ quần trong $3$ quần $\Rightarrow 3 \cdot 3 = 9$ cách</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">ĐỊNH NGHĨA CỔ ĐIỂN &amp; TÍNH CHẤT</span>
+          <h2>Công thức tính Xác suất của biến cố &amp; Hệ quả</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">Công thức xác suất cổ điển</div>
+              <div class="formula-math">$$P(E) = \dfrac{n(E)}{n(\Omega)}$$</div>
+              <div class="formula-cond">Điều kiện bắt buộc: Mọi kết quả trong $\Omega$ đều đồng khả năng.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Khoảng giá trị của xác suất</div>
+              <div class="formula-math">$$0 \le P(E) \le 1$$</div>
+              <div class="formula-cond">Vì $0 \le n(E) \le n(\Omega)$ và $n(\Omega) &gt; 0$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Hai biến cố đặc biệt</div>
+              <div class="formula-math">$$P(\emptyset) = 0 \quad \text{và} \\quad P(\Omega) = 1$$</div>
+              <div class="formula-cond">Biến cố không thể có $P = 0$; biến cố chắc chắn có $P = 1$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Công thức biến cố đối $\overline{E}$</div>
+              <div class="formula-math">$$P(\overline{E}) = 1 - P(E) \iff n(E) = n(\Omega) - n(\overline{E})$$</div>
+              <div class="formula-cond">Dùng khi đếm phần bù nhanh hơn (từ khóa: &#x27;ít nhất $1$&#x27;, &#x27;khác nhau&#x27;).</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Bài toán tìm ngược số phần tử</div>
+              <div class="formula-math">$$n(\Omega) = \dfrac{n(E)}{P(E)} \quad \text{hoặc} \quad n(E) = P(E) \cdot n(\Omega)$$</div>
+              <div class="formula-cond">Dạng hay gặp trong đề HK2: Cho biết xác suất $P(E)$, tìm tổng số bi/thẻ $n$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Liên hệ với Tần số tương đối</div>
+              <div class="formula-math">$$f(E) = \dfrac{k}{N} \approx P(E) \quad (N \text{ lớn})$$</div>
+              <div class="formula-cond">Xác suất thực nghiệm $f(E)$ tiến gần xác suất lí thuyết $P(E)$ khi thử nhiều lần.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHƯƠNG PHÁP GIẢI CHUẨN MỰC</span>
+          <h2>Quy trình 4 bước tính xác suất chuẩn SGK KNTT</h2>
+        </div>
+        <p class="slide-sub">Trình bày đủ 4 bước trong bài thi tự luận để không bị trừ điểm lập luận</p>
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Bước 1: Mô tả không gian mẫu $\Omega$ và tính $n(\Omega)$</strong>
+                <div>Xác định rõ phép thử là gì, liệt kê tập hợp $\Omega$ (hoặc mô tả quy tắc liệt kê khi $n(\Omega)$ lớn) rồi kết luận số kết quả có thể $n(\Omega)$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Bước 2: Khẳng định các kết quả đồng khả năng</strong>
+                <div>Chỉ ra lí do đồng khả năng theo đề bài (ví dụ: &#x27;Vì đồng xu cân đối đồng chất&#x27;, &#x27;Vì các tấm thẻ cùng loại, kích thước và khối lượng như nhau nên các kết quả là đồng khả năng&#x27;).</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Bước 3: Xác định kết quả thuận lợi và tính $n(E)$</strong>
+                <div>Liệt kê chính xác các kết quả trong $\Omega$ làm cho biến cố $E$ xảy ra (hoặc dùng biến cố đối $\overline{E}$ nếu đếm ngược gọn hơn) để tìm $n(E)$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>Bước 4: Tính xác suất $P(E)$ và rút gọn</strong>
+                <div>Áp dụng công thức $P(E) = \dfrac{n(E)}{n(\Omega)}$, rút gọn thành phân số tối giản (hoặc đổi sang số thập phân / làm tròn theo đúng yêu cầu của đề bài).</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">KỸ THUẬT PHÒNG THI VÀO 10</span>
+          <h2>Kỹ thuật liệt kê không sót &amp; Đếm nhanh theo điều kiện</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Bảng kẻ ô 2 chiều &amp; Quy tắc liệt kê</h3>
+                <ul><li><strong>Phép thử $2$ bước (rút $2$ thẻ, gieo $2$ xúc xắc):</strong> Luôn liệt kê theo thứ tự tăng dần: cố định kết quả lần $1$, chạy hết các khả năng của lần $2$.</li><li><strong>Bảng kẻ ô $2$ chiều:</strong> Hàng ngang ghi kết quả thứ $1$, cột dọc ghi kết quả thứ $2$; mỗi ô là một cặp $(a; b)$ giúp kiểm tra ngay $n(\Omega)$ và khoanh nhanh các ô thỏa biến cố.</li><li><strong>Bài toán &quot;có ít nhất $1$...&quot;:</strong> Luôn ưu tiên đếm biến cố đối $\overline{E}$ (&quot;không có phần tử nào...&quot;), rồi lấy $n(E) = n(\Omega) - n(\overline{E})$.</li><li><strong>Đồng thời vs Lần lượt:</strong> Lấy *đồng thời* $2$ thẻ từ $\{a; b; c\}$ chỉ viết $\{a; b\}$ ($a &lt; b$), có $3$ cặp; lấy *lần lượt không hoàn lại* viết $(a; b)$ có thứ tự, có $6$ cặp.</li></ul>
+              </div>
+              
+              <div class="col-box accent">
+                <h3>Mẹo đếm số tự nhiên &amp; Điều kiện số học</h3>
+                <ul><li><strong>Đếm số lượng trong dãy cách đều $d$:</strong> Số phần tử $= \dfrac{\text{số cuối} - \text{số đầu}}{d} + 1$.</li><li><strong>Số có $2$ hoặc $3$ chữ số:</strong> Tập $[10; 99]$ có $90$ số; tập $[100; 999]$ có $900$ số.</li><li><strong>Chia hết / Chia có dư:</strong> Số chia $k$ dư $r$ có dạng $k \cdot q + r$ ($q \in \mathbb{N}$). Chú ý $q = 0$ cũng cho số $r$ (VD: $1$ chia $7$ dư $1$).</li><li><strong>Số nguyên tố &amp; Số đặc biệt:</strong> Ghi nhớ $1$ <strong>không phải</strong> số nguyên tố; các số nguyên tố $\le 20$ gồm $2; 3; 5; 7; 11; 13; 17; 19$ ($8$ số).</li></ul>
+              </div>
+            
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 1 • MÔ HÌNH RÚT THẺ KHÔNG HOÀN LẠI</span>
+          <h2>Ví dụ 1: Lấy lần lượt hai tấm thẻ không để lại</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Có $4$ tấm thẻ cùng loại đánh số $2; 3; 4; 5$ được úp xuống. Hạnh lấy ngẫu nhiên lần lượt hai tấm thẻ (sau khi lấy tấm thẻ thứ nhất thì lấy tiếp tấm thẻ thứ hai mà không để lại tấm thẻ thứ nhất). Tính xác suất của các biến cố:\na) $A$: &quot;Hai số ghi trên hai tấm thẻ chênh nhau $1$ đơn vị&quot;;\nb) $B$: &quot;Tích hai số ghi trên hai tấm thẻ là một số chẵn&quot;.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> Mô tả không gian mẫu $\Omega$ gồm các cặp số có thứ tự $(a; b)$ với $a \neq b$ và $a, b \in \{2; 3; 4; 5\}$: $$\Omega = \{(2;3),\ (2;4),\ (2;5),\ (3;2),\ (3;4),\ (3;5),\ (4;2),\ (4;3),\ (4;5),\ (5;2),\ (5;3),\ (5;4)\}$$ Số phần tử là $n(\Omega) = 4 \times 3 = 12$. Vì $4$ tấm thẻ cùng loại nên $12$ kết quả này là <strong>đồng khả năng</strong>.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> a) Các kết quả thuận lợi cho biến cố $A$ ($|a - b| = 1$) là: $$A = \{(2;3),\ (3;2),\ (3;4),\ (4;3),\ (4;5),\ (5;4)\}$$ Suy ra $n(A) = 6$. Vậy $P(A) = \dfrac{n(A)}{n(\Omega)} = \dfrac{6}{12} = \dfrac{1}{2}$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> b) Xét biến cố đối $\overline{B}$: &quot;Tích hai số ghi trên hai tấm thẻ là một số lẻ&quot; $\iff$ cả hai số đều lẻ $\Rightarrow \overline{B} = \{(3;5),\ (5;3)\} \Rightarrow n(\overline{B}) = 2$. Suy ra $n(B) = 12 - 2 = 10$.</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Vậy xác suất của biến cố $B$ là: $$P(B) = \dfrac{n(B)}{n(\Omega)} = \dfrac{10}{12} = \dfrac{5}{6}$$ *(Hoặc tính nhanh: $P(B) = 1 - P(\overline{B}) = 1 - \dfrac{2}{12} = \dfrac{5}{6}$.)*</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> Vậy $P(A) = \dfrac{1}{2}$ và $P(B) = \dfrac{5}{6}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 2 • BÀI TOÁN THỰC TẾ CHỌN THEO NHÓM</span>
+          <h2>Ví dụ 2: Chọn ngẫu nhiên học sinh từ hai nhóm</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Nhóm $1$ có các bạn Hoàng (nam), Quân (nam) và Mai (nữ). Nhóm $2$ có các bạn Hoa (nữ), Dung (nữ) và Tùng (nam). Chọn ngẫu nhiên $1$ bạn ở nhóm $1$ và $1$ bạn ở nhóm $2$. Tính xác suất của các biến cố:\na) $A$: &quot;Hai bạn được chọn đều là nam&quot;;\nb) $B$: &quot;Trong hai bạn được chọn có một bạn là nam, một bạn là nữ&quot;.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 3)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 3)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 3)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> Không gian mẫu $\Omega$ gồm các cặp $(x; y)$ với $x \in \{\text{Hoàng, Quân, Mai}\}$ và $y \in \{\text{Hoa, Dung, Tùng}\}$: $$\Omega = \{(\text{Hoàng; Hoa}),\ (\text{Hoàng; Dung}),\ (\text{Hoàng; Tùng}),\ (\text{Quân; Hoa}),\ (\text{Quân; Dung}),\ (\text{Quân; Tùng}),\ (\text{Mai; Hoa}),\ (\text{Mai; Dung}),\ (\text{Mai; Tùng})\}$$ Số phần tử của không gian mẫu là $n(\Omega) = 3 \times 3 = 9$. Do chọn ngẫu nhiên nên $9$ kết quả là đồng khả năng.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> a) Các kết quả thuận lợi cho biến cố $A$ (cả hai đều là nam) là: $$A = \{(\text{Hoàng; Tùng}),\ (\text{Quân; Tùng})\} \implies n(A) = 2$$ Vậy $P(A) = \dfrac{n(A)}{n(\Omega)} = \dfrac{2}{9}$.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> b) Các kết quả thuận lợi cho biến cố $B$ ($1$ nam, $1$ nữ) gồm: $$B = \{(\text{Hoàng; Hoa}),\ (\text{Hoàng; Dung}),\ (\text{Quân; Hoa}),\ (\text{Quân; Dung}),\ (\text{Mai; Tùng})\} \implies n(B) = 5$$ Vậy $P(B) = \dfrac{n(B)}{n(\Omega)} = \dfrac{5}{9}$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> Vậy $P(A) = \dfrac{2}{9}$ và $P(B) = \dfrac{5}{9}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 3 • DẠNG THI VÀO 10 (CHỌN SỐ &amp; TÌM NGƯỢC)</span>
+          <h2>Ví dụ 3: Chọn số tự nhiên &amp; Tìm số viên bi từ xác suất</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">a) Viết ngẫu nhiên một số tự nhiên lớn hơn $499$ và nhỏ hơn $1000$. Tính xác suất của biến cố $A$: &quot;Số tự nhiên viết ra là lập phương của một số tự nhiên&quot;.\nb) Một túi chứa $3$ viên bi xanh và một số viên bi đỏ có cùng kích thước và khối lượng. Lấy ngẫu nhiên $1$ viên bi, biết xác suất lấy được viên bi xanh là $0{,}6$. Hỏi trong túi có tổng cộng bao nhiêu viên bi và có mấy viên bi đỏ?</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> a) Tập các số tự nhiên lớn hơn $499$ và nhỏ hơn $1000$ là $\Omega = \{500; 501; 502; \dots; 999\}$. Số kết quả có thể xảy ra là $n(\Omega) = 999 - 500 + 1 = 500$ (đồng khả năng).</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Tìm lập phương của số tự nhiên thuộc $[500; 999]$: Ta có $7^3 = 343 &lt; 500$; $8^3 = 512$; $9^3 = 729$; $10^3 = 1000$ (loại vì phải nhỏ hơn $1000$). Do đó $A = \{512; 729\} \implies n(A) = 2$. Vậy $P(A) = \dfrac{2}{500} = \dfrac{1}{250} = 0{,}004$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> b) Gọi tổng số viên bi trong túi là $N$ ($N \in \mathbb{N}^*,\ N \ge 3$). Số kết quả thuận lợi cho biến cố $E$: &quot;Lấy được viên bi xanh&quot; là $n(E) = 3$. Các viên bi cùng kích thước, khối lượng nên các kết quả là đồng khả năng.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> Theo công thức xác suất: $P(E) = \dfrac{n(E)}{n(\Omega)} \iff 0{,}6 = \dfrac{3}{N} \implies N = \dfrac{3}{0{,}6} = 5$. Số viên bi đỏ là $5 - 3 = 2$ viên.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> Vậy a) $P(A) = \dfrac{1}{250}$; b) Trong túi có tổng cộng $5$ viên bi (gồm $3$ bi xanh và $2$ bi đỏ).</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>4 &quot;Cái bẫy&quot; dễ mất điểm khi làm bài Xác suất vào 10</h2>
+        </div>
+        <p class="slide-sub">Nhận diện sai lầm kinh điển từ đề kiểm tra HK2 &amp; tuyển sinh lớp 10</p>
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Nhầm lấy <strong>không hoàn lại</strong> với <strong>có hoàn lại</strong> (lấy lần lượt $2$ thẻ từ $4$ thẻ mà viết $n(\Omega) = 4 \times 4 = 16$, hoặc gộp $(2;3)$ với $(3;2)$ làm một).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Lấy lần lượt <strong>không trả lại</strong> thì $n(\Omega) = 4 \times 3 = 12$ và $(2;3) \neq (3;2)$. Lấy <strong>đồng thời</strong> mới không phân biệt thứ tự ($n(\Omega) = 6$).</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Cho rằng tung $2$ đồng xu có $3$ kết quả là $\{2S,\ 1S1N,\ 2N\}$ nên kết luận $P(\text{1 sấp 1 ngửa}) = \dfrac{1}{3}$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Ba kết quả đó <strong>không đồng khả năng</strong>! Phải viết đủ $4$ cặp có thứ tự $\{(S;S), (S;N), (N;S), (N;N)\}$ nên $P(\text{1S 1N}) = \dfrac{2}{4} = \dfrac{1}{2}$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Đếm thiếu hoặc thừa $1$ khi tìm $n(\Omega)$ trong khoảng số tự nhiên (VD: từ $500$ đến $999$ tính nhầm là $999 - 500 = 499$ hoặc $1000 - 499 = 501$).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn chuyển về đoạn $[a; b]$ gồm cả hai đầu mút rồi áp dụng $n = b - a + 1$. Với $499 &lt; x &lt; 1000 \Rightarrow x \in [500; 999] \Rightarrow 500$ số.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Coi số $1$ là số nguyên tố, hoặc bỏ sót số $1$ khi đếm các số chia $7$ dư $1$ trong $\{1; 2; \dots; 20\}$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Số $1$ <strong>không</strong> phải số nguyên tố (số nguyên tố nhỏ nhất là $2$). Số $1 = 7 \cdot 0 + 1$ vẫn là số chia $7$ dư $1$ nên $\{1; 8; 15\}$ có $3$ số.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Kiểm tra nhanh kiến thức (Chuẩn đề thi HK2 &amp; Vào 10)</h2>
+        </div>
+        <p class="slide-sub">3 câu trắc nghiệm rèn phản xạ xác định không gian mẫu &amp; xác suất</p>
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Một hộp có $20$ viên bi cùng kích thước và khối lượng được đánh số từ $1$ đến $20$. Lấy ngẫu nhiên một viên bi trong hộp. Xác suất của biến cố &quot;Số ghi trên viên bi lấy ra chia $7$ dư $1$&quot; là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$\dfrac{3}{20}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$\dfrac{1}{10}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$\dfrac{1}{5}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$\dfrac{1}{4}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Không gian mẫu có $n(\Omega) = 20$ kết quả đồng khả năng. Các số trong $\{1; 2; \dots; 20\}$ chia $7$ dư $1$ là $\{1; 8; 15\}$ gồm $3$ số (lưu ý $1 = 7 \cdot 0 + 1$). Vậy $P = \dfrac{3}{20}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Lấy ngẫu nhiên một quả bóng từ hộp chứa $3$ quả bóng đánh số $1; 2; 3$, xem số rồi <strong>trả lại hộp</strong>, sau đó lại lấy ra một quả bóng từ hộp đó. Không gian mẫu của phép thử có bao nhiêu phần tử?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,1,this)"><span class="qz-key">A</span><span>$6$ phần tử</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,1,this)"><span class="qz-key">B</span><span>$9$ phần tử</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,1,this)"><span class="qz-key">C</span><span>$3$ phần tử</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,1,this)"><span class="qz-key">D</span><span>$12$ phần tử</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Do có trả lại quả bóng vào hộp trước khi lấy lần thứ hai nên mỗi lần lấy đều có $3$ khả năng. Vậy không gian mẫu gồm $3 \times 3 = 9$ cặp có thứ tự $(a; b)$ với $a, b \in \{1; 2; 3\}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Một hộp có $n$ tấm thẻ cùng loại đánh số từ $1$ đến $n$ ($n \ge 9$). Rút ngẫu nhiên $1$ tấm thẻ, biết xác suất rút được tấm thẻ ghi số có một chữ số là $0{,}18$. Giá trị của $n$ là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,2,this)"><span class="qz-key">A</span><span>$45$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,2,this)"><span class="qz-key">B</span><span>$60$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,2,this)"><span class="qz-key">C</span><span>$50$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,2,this)"><span class="qz-key">D</span><span>$30$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Trong $\{1; 2; \dots; n\}$ ($n \ge 9$), các số có một chữ số là $\{1; 2; \dots; 9\}$ gồm $9$ số. Theo công thức xác suất cổ điển: $\dfrac{9}{n} = 0{,}18 \implies n = \dfrac{9}{0{,}18} = 50$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CHỐT HẠ KIẾN THỨC</span>
+          <h2>Tổng kết chuyên đề Xác suất Toán 9 (KNTT Ch.8)</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Phép thử ngẫu nhiên</strong> có tập tất cả các kết quả có thể gọi là <strong>không gian mẫu $\Omega$</strong> ($n(\Omega)$ phần tử).</li><li><strong>Công thức xác suất cổ điển:</strong> $P(E) = \dfrac{n(E)}{n(\Omega)}$ áp dụng khi các kết quả của $\Omega$ là <strong>đồng khả năng</strong>, luôn thỏa $0 \le P(E) \le 1$.</li><li><strong>4 mô hình cốt lõi:</strong> Tung đồng xu ($2^k$), gieo xúc xắc ($6^k$), rút thẻ/lấy bi (phân biệt đồng thời – không hoàn lại – có hoàn lại) và chọn số tự nhiên ($b - a + 1$).</li><li><strong>Quy trình 4 bước tự luận:</strong> Mô tả $\Omega$ $\to$ Chỉ ra đồng khả năng $\to$ Đếm kết quả thuận lợi $n(E)$ $\to$ Lập tỉ số $\dfrac{n(E)}{n(\Omega)}$ và rút gọn.</li><li><strong>Kỹ thuật biến cố đối &amp; tìm ngược:</strong> Dùng $P(E) = 1 - P(\overline{E})$ cho bài toán &quot;ít nhất $1$&quot;; dùng $n(\Omega) = \dfrac{n(E)}{P(E)}$ khi biết xác suất để tìm tổng số phần tử.</li><li><strong>Soát lỗi phòng thi:</strong> Không bỏ sót số $1$ chia $k$ dư $1$, nhớ $1$ không phải số nguyên tố và đọc kỹ yêu cầu viết phân số tối giản hay làm tròn thập phân.</li></ul>
+          <div class="summary-cta">🎯 Bí quyết ăn trọn điểm câu Xác suất: Đọc kỹ phép thử (có trả lại hay không, đồng thời hay lần lượt) – Lập bảng đếm đủ Ω – Chỉ ra đồng khả năng trước khi chia n(E)/n(Ω)!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Không gian mẫu, Biến cố ngẫu nhiên &amp; Xác suất của biến cố</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu bài học &amp; Trọng tâm thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Phép thử ngẫu nhiên, Không gian mẫu &amp; Biến cố</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Xác định Không gian mẫu Ω theo 4 mô hình kinh điển</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Công thức tính Xác suất của biến cố &amp; Hệ quả</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Quy trình 4 bước tính xác suất chuẩn SGK KNTT</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Kỹ thuật liệt kê không sót &amp; Đếm nhanh theo điều kiện</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Lấy lần lượt hai tấm thẻ không để lại</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Chọn ngẫu nhiên học sinh từ hai nhóm</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Chọn số tự nhiên &amp; Tìm số viên bi từ xác suất</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 &quot;Cái bẫy&quot; dễ mất điểm khi làm bài Xác suất vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức (Chuẩn đề thi HK2 &amp; Vào 10)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết chuyên đề Xác suất Toán 9 (KNTT Ch.8)</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch08_xac_suat_bien_co';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

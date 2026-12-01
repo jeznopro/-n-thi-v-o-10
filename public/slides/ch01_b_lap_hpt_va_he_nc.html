@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Giải bài toán lập PT/HPT &amp; Hệ PT Nâng cao (Đối xứng, Đẳng cấp)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Giải bài toán lập PT/HPT &amp; Hệ PT Nâng cao (Đối xứng, Đẳng cấp)</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 1 • TOÁN THỰC TẾ &amp; ĐẠI SỐ NÂNG CAO</div>
+          <h1 class="cover-title">Giải bài toán bằng cách lập PT/HPT &amp; Hệ PT Nâng cao</h1>
+          <p class="cover-sub">Chuyên đề luyện thi vào lớp 10: Mô hình hóa các dạng toán thực tế (Chuyển động, Năng suất, Công việc, Nồng độ, Số – Hình học) và phương pháp giải Hệ phương trình Đối xứng, Đẳng cấp</p>
+          <div class="cover-pills"><span class="cover-pill">Quy trình 3 bước</span><span class="cover-pill">Chuyển động &amp; Năng suất</span><span class="cover-pill">Công việc &amp; Nồng độ</span><span class="cover-pill">Hệ đối xứng loại I, II</span><span class="cover-pill">Hệ đẳng cấp</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Định hướng năng lực ôn thi vào 10</span>
+          <h2>Mục tiêu bài học</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Thành thạo quy trình 3 bước</h3>
+              </div>
+              <div class="card-body">Đặt ẩn kèm đơn vị, điều kiện chặt chẽ; lập bảng 3 cột biểu diễn đại lượng và đối chiếu nghiệm chính xác.</div>
+              <div class="card-note">💡 Tránh mất điểm phần điều kiện và kết luận</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🚀</span>
+                <h3>Làm chủ 5 dạng toán thực tế</h3>
+              </div>
+              <div class="card-body">Giải gọn bài toán chuyển động (đuổi nhau, dòng nước), năng suất, làm chung – riêng, nồng độ và số – hình học.</div>
+              <div class="card-note">💡 Dạng bài chiếm 1,5 – 2,0 điểm đề thi vào 10</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚖️</span>
+                <h3>Giải thành thạo hệ đối xứng</h3>
+              </div>
+              <div class="card-body">Nhận diện hệ loại I, loại II; đặt ẩn phụ $S = x + y,\ P = xy$ và vận dụng định lý Vi-ét đảo.</div>
+              <div class="card-note">💡 Bắt buộc kiểm tra điều kiện $S^2 \ge 4P$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🧩</span>
+                <h3>Xử lý nhanh hệ đẳng cấp</h3>
+              </div>
+              <div class="card-body">Biết khử hằng số tự do để phân tích nhân tử hoặc xét $y = 0$ rồi đặt $x = ty$ ($y \ne 0$) giải hệ đẳng cấp.</div>
+              <div class="card-note">💡 Câu phân loại điểm 9–10 trong đề tuyển sinh</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Nền tảng tư duy mô hình hóa toán học</span>
+          <h2>Quy trình 3 bước giải bài toán lập PT / HPT</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Bước 1: Lập phương trình hoặc hệ phương trình</strong>
+                <div>Chọn ẩn (trực tiếp hoặc gián tiếp), ghi rõ đơn vị và điều kiện ($x &gt; 0$, $x \in \mathbb{N}^*$, $v_{\text{thực}} &gt; v_{\text{nước}}$...). Biểu diễn các đại lượng chưa biết theo ẩn (nên kẻ bảng 3 cột) rồi dựa vào mối liên hệ để lập PT hoặc HPT.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Bước 2: Giải phương trình hoặc hệ phương trình</strong>
+                <div>Quy đồng khử mẫu, biến đổi về phương trình bậc nhất, bậc hai một ẩn hoặc giải hệ bằng phương pháp thế, cộng đại số, đặt ẩn phụ ($\frac{1}{x} = u,\ \frac{1}{y} = v$).</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Bước 3: Đối chiếu điều kiện và kết luận</strong>
+                <div>Kiểm tra từng nghiệm với điều kiện ban đầu để loại nghiệm không thỏa mãn, sau đó trả lời đúng yêu cầu đề bài kèm đầy đủ đơn vị.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Bảng đại lượng v – t – S</span>
+          <h2>Dạng 1: Toán chuyển động &amp; Dòng nước</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Chuyển động trên bộ ($S = v \cdot t$)</h3>
+                <ul><li>Công thức gốc: $S = v \cdot t \implies v = \frac{S}{t},\ t = \frac{S}{v}$ (đồng bộ đơn vị $\text{km}$, $\text{h}$, $\text{km/h}$).</li><li>Kẻ bảng $v \mid t \mid S$ cho 2 phương tiện (Xe I, Xe II) hoặc 2 trường hợp (Dự kiến, Thực tế).</li><li>Quy đổi thời gian chuẩn xác: $30\text{ phút} = \frac{1}{2}\text{ h}$; $8\text{h}20\text{p} = \frac{25}{3}\text{ h}$.</li><li>Đuổi nhau cùng điểm xuất phát: gặp nhau khi $S_1 = S_2$ và hiệu thời gian bằng độ lệch giờ xuất phát.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 340 160" class="slide-svg" role="img" aria-label="Sơ đồ toán chuyển động">
+        <line x1="30" y1="85" x2="310" y2="85" stroke="#2D4A3E" stroke-width="3"/>
+        <circle cx="40" cy="85" r="6" fill="#B85D3B"/>
+        <circle cx="300" cy="85" r="6" fill="#2D4A3E"/>
+        <text x="34" y="110" font-size="13" font-weight="bold" fill="currentColor">A</text>
+        <text x="294" y="110" font-size="13" font-weight="bold" fill="currentColor">B</text>
+        <path d="M55,62 L135,62" stroke="#2D4A3E" stroke-width="2.4" marker-end="url(#arr1)"/>
+        <text x="65" y="52" font-size="12" font-weight="bold" fill="#2D4A3E">v₁ (km/h)</text>
+        <path d="M285,62 L205,62" stroke="#B85D3B" stroke-width="2.4"/>
+        <polygon points="205,57 195,62 205,67" fill="#B85D3B"/>
+        <polygon points="135,57 145,62 135,67" fill="#2D4A3E"/>
+        <text x="208" y="52" font-size="12" font-weight="bold" fill="#B85D3B">v₂ (km/h)</text>
+        <text x="135" y="135" font-size="12" fill="currentColor">Quãng đường S = v · t</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Hệ thống hóa các mô hình toán thực tế trọng tâm</span>
+          <h2>Dạng 2–4: Năng suất, Công việc, Nồng độ &amp; Số – Hình học</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Toán Năng suất ($NS \cdot t = S$)</h3>
+              </div>
+              <div class="card-body">Kẻ bảng $NS \mid t \mid S$ với $NS \cdot t = S$ (khối lượng công việc). Nếu thực tế làm vượt mức $\Delta S$ thì $S_{\text{thực tế}} = S_{\text{kế hoạch}} + \Delta S$.</div>
+              <div class="card-note">💡 Điều kiện: số sản phẩm nguyên dương ($x \in \mathbb{N}^*$)</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Làm chung – làm riêng</h3>
+              </div>
+              <div class="card-body">Gọi thời gian làm riêng xong việc là $x, y$ ($x, y &gt; T$). Trong $1$ giờ (ngày), mỗi đội làm $\frac{1}{x}$ và $\frac{1}{y}$ công việc; làm chung hết $T$: $\frac{1}{x} + \frac{1}{y} = \frac{1}{T}$.</div>
+              <div class="card-note">💡 Quy toàn bộ công việc là $1$ đơn vị</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Toán Nồng độ &amp; Độ cồn</h3>
+              </div>
+              <div class="card-body">$\text{Độ cồn} = \frac{V_{\text{etanol}}}{V_{\text{dd}}} \cdot 100\%$; $C\% = \frac{m_{\text{ct}}}{m_{\text{dd}}} \cdot 100\%$. Khi thêm nước: chất tan giữ nguyên, lượng dung dịch tăng $V_{\text{sau}} = V_{\text{đầu}} + V_{\text{nước}}$.</div>
+              <div class="card-note">💡 Trộn 2 dung dịch: cộng riêng chất tan và dung dịch</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Toán Số học &amp; Hình học</h3>
+              </div>
+              <div class="card-body">Số có 2 chữ số: $\overline{ab} = 10a + b$ ($a \in \{1..9\},\ b \in \{0..9\}$). Hình chữ nhật cạnh $a, b &gt; 0$: chu vi $2(a+b)$, diện tích $ab$, đường chéo $\sqrt{a^2 + b^2}$.</div>
+              <div class="card-note">💡 Kiểm tra kỹ điều kiện nguyên hoặc độ dài dương</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Đại số nâng cao — Phương pháp ẩn phụ &amp; Vi-ét đảo</span>
+          <h2>Hệ phương trình đối xứng Loại I &amp; Loại II</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">Hệ đối xứng Loại I</div>
+              <div class="formula-math">$\begin{cases} f(x;y) = 0 \\ g(x;y) = 0 \end{cases}$ với $f(x;y) = f(y;x),\ g(x;y) = g(y;x)$</div>
+              <div class="formula-cond">Hoán đổi $x \leftrightarrow y$ thì từng phương trình giữ nguyên. Đặt $S = x + y,\ P = xy$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Hằng đẳng thức quy về $S, P$</div>
+              <div class="formula-math">$x^2 + y^2 = S^2 - 2P$; $\quad x^3 + y^3 = S^3 - 3SP$</div>
+              <div class="formula-cond">Biến đổi mọi đa thức đối xứng về tổng $S$ và tích $P$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Định lý Vi-ét đảo</div>
+              <div class="formula-math">$\begin{cases} x + y = S \\ xy = P \end{cases} \implies x, y$ là nghiệm của $X^2 - SX + P = 0$</div>
+              <div class="formula-cond">Điều kiện để tồn tại hai nghiệm thực $x, y$: $\Delta = S^2 - 4P \ge 0 \Leftrightarrow S^2 \ge 4P$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Hệ đối xứng Loại II</div>
+              <div class="formula-math">$\begin{cases} f(x;y) = 0 \\ f(y;x) = 0 \end{cases} \implies f(x;y) - f(y;x) = 0$</div>
+              <div class="formula-cond">Trừ vế theo vế tạo nhân tử chung $(x - y) \cdot h(x; y) = 0$, xét $x = y$ và $h(x; y) = 0$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Nhận diện bậc đồng nhất và 2 cách giải chuẩn</span>
+          <h2>Hệ phương trình đẳng cấp</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Cách 1: Khử hằng số tự do</h3>
+                <ul><li>Dạng $\begin{cases} f(x;y) = a_1 \\ g(x;y) = a_2 \end{cases}$ với mọi hạng tử của $f, g$ có cùng bậc (VD bậc 2: $x^2, xy, y^2$).</li><li>B1: Nhân 2 PT với hệ số thích hợp để vế phải bằng nhau, rồi trừ vế theo vế khử hằng số tự do.</li><li>B2: Thu được PT thuần nhất $Ax^2 + Bxy + Cy^2 = 0$, phân tích nhân tử tìm liên hệ $x$ theo $y$.</li><li>VD: $\begin{cases} x^2-xy+2y^2=4 \\ 2x^2+xy-2y^2=8 \end{cases} \implies 3y(2y-x)=0$, giải ra $4$ nghiệm $(\pm 2; 0),\ (2; 1),\ (-2; -1)$.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 320 210" class="slide-svg" role="img" aria-label="Minh họa nghiệm hệ phương trình">
+        <line x1="25" y1="175" x2="300" y2="175" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="65" y1="15" x2="65" y2="195" stroke="currentColor" stroke-width="1.5"/>
+        <text x="292" y="168" font-size="12" fill="currentColor">x</text>
+        <text x="72" y="25" font-size="12" fill="currentColor">y</text>
+        <line x1="35" y1="155" x2="275" y2="35" stroke="#2D4A3E" stroke-width="2.6"/>
+        <line x1="40" y1="45" x2="265" y2="165" stroke="#B85D3B" stroke-width="2.6"/>
+        <circle cx="155" cy="95" r="5.5" fill="#C29B38" stroke="#fff" stroke-width="1.5"/>
+        <line x1="155" y1="95" x2="155" y2="175" stroke="#94a3b8" stroke-dasharray="4 3"/>
+        <line x1="65" y1="95" x2="155" y2="95" stroke="#94a3b8" stroke-dasharray="4 3"/>
+        <text x="163" y="88" font-size="12" font-weight="bold" fill="#B85D3B">M(x₀; y₀)</text>
+        <text x="150" y="190" font-size="11" fill="currentColor">x₀</text>
+        <text x="45" y="99" font-size="11" fill="currentColor">y₀</text>
+        <text x="220" y="34" font-size="11" fill="#2D4A3E">(d₁)</text>
+        <text x="225" y="155" font-size="11" fill="#B85D3B">(d₂)</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Nguồn: Chuyên đề Chuyển động (Tiết 2)</span>
+          <h2>Ví dụ 1: Bài toán Chuyển động dòng nước</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một ca nô chạy trên khúc sông dài $80\text{ km}$, cả đi và về mất $8\text{ giờ } 20\text{ phút}$. Tính vận tốc thực của ca nô, biết vận tốc dòng nước là $4\text{ km/h}$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 6)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 6)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 6)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> Đổi $8\text{ giờ } 20\text{ phút} = \frac{25}{3}\text{ giờ}$. Gọi vận tốc thực của ca nô là $x\ (\text{km/h})$, điều kiện $x &gt; 4$.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> Vận tốc ca nô khi xuôi dòng là $x + 4\ (\text{km/h})$, khi ngược dòng là $x - 4\ (\text{km/h})$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> Thời gian xuôi dòng là $\frac{80}{x+4}\ (\text{h})$, thời gian ngược dòng là $\frac{80}{x-4}\ (\text{h})$.</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Vì tổng thời gian đi và về là $\frac{25}{3}\text{ h}$ nên ta có phương trình: $\frac{80}{x+4} + \frac{80}{x-4} = \frac{25}{3}$.</div><div class="sol-step" id="ex-7-step-4"><strong>Bước 5:</strong> Quy đồng khử mẫu: $3[80(x-4) + 80(x+4)] = 25(x^2 - 16) \Leftrightarrow 480x = 25x^2 - 400 \Leftrightarrow 5x^2 - 96x - 80 = 0$.</div><div class="sol-step" id="ex-7-step-5"><strong>Bước 6:</strong> Giải PT bậc hai: $(x - 20)(5x + 4) = 0 \Leftrightarrow x = 20\ (\text{TM})$ hoặc $x = -\frac{4}{5}\ (\text{loại do } x &gt; 4)$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> Vận tốc thực của ca nô là $20\text{ km/h}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Nguồn: Chuyên đề Toán Công việc</span>
+          <h2>Ví dụ 2: Bài toán Công việc (Lập hệ phương trình)</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Hai người thợ cùng làm một công việc trong $16\text{ giờ}$ thì xong. Nếu người thứ nhất làm trong $3\text{ giờ}$ và người thứ hai làm trong $6\text{ giờ}$ thì được $25\%$ công việc. Hỏi mỗi người làm một mình xong công việc trong bao lâu?</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> Gọi thời gian người I và người II làm một mình xong việc lần lượt là $x, y$ (giờ), điều kiện $x &gt; 16,\ y &gt; 16$.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> Trong $1\text{ giờ}$, người I làm được $\frac{1}{x}$ công việc, người II làm được $\frac{1}{y}$ công việc.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> Cả hai làm chung $16\text{ giờ}$ xong việc nên $\frac{1}{x} + \frac{1}{y} = \frac{1}{16}$ (1). Làm $3\text{ h}$ và $6\text{ h}$ được $25\% = \frac{1}{4}$ việc nên $\frac{3}{x} + \frac{6}{y} = \frac{1}{4}$ (2).</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Nhân (1) với $6$ rồi trừ cho (2): $\left(\frac{6}{x} + \frac{6}{y}\right) - \left(\frac{3}{x} + \frac{6}{y}\right) = \frac{6}{16} - \frac{1}{4} \Leftrightarrow \frac{3}{x} = \frac{1}{8} \implies x = 24\ (\text{TM})$.</div><div class="sol-step" id="ex-8-step-4"><strong>Bước 5:</strong> Thay $x = 24$ vào (1): $\frac{1}{y} = \frac{1}{16} - \frac{1}{24} = \frac{1}{48} \implies y = 48\ (\text{TM})$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> Người thứ nhất làm một mình hết $24\text{ giờ}$; người thứ hai làm một mình hết $48\text{ giờ}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Nguồn: Đại số nâng cao — Hệ đối xứng</span>
+          <h2>Ví dụ 3: Hệ phương trình đối xứng Loại I</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Giải hệ phương trình: $\begin{cases} x^2 + y^2 = 10 \\ x + y - 4xy = -8 \end{cases}$</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> Biến đổi PT(1): $(x+y)^2 - 2xy = 10$. Đặt $S = x + y$ và $P = xy$ (Điều kiện: $S^2 \ge 4P$).</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Hệ trở thành: $\begin{cases} S^2 - 2P = 10 \\ S - 4P = -8 \end{cases} \Leftrightarrow \begin{cases} 2S^2 - 4P = 20 \\ S - 4P = -8 \end{cases}$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> Trừ vế theo vế: $2S^2 - S = 28 \Leftrightarrow 2S^2 - S - 28 = 0 \Leftrightarrow (S - 4)(2S + 7) = 0 \Leftrightarrow S = 4$ hoặc $S = -\frac{7}{2}$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> TH1 ($S = 4$): Suy ra $P = 3$. Kiểm tra $S^2 - 4P = 16 - 12 = 4 \ge 0$ (TM). PT Vi-ét đảo: $X^2 - 4X + 3 = 0 \implies X \in \{1; 3\}$, được nghiệm $(1; 3),\ (3; 1)$.</div><div class="sol-step" id="ex-9-step-4"><strong>Bước 5:</strong> TH2 ($S = -\frac{7}{2}$): Suy ra $P = \frac{9}{8}$. Kiểm tra $S^2 - 4P = \frac{49}{4} - \frac{9}{2} = \frac{31}{4} \ge 0$ (TM). PT: $8X^2 + 28X + 9 = 0 \implies X = \frac{-7 \pm \sqrt{31}}{4}$.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> Hệ có 4 nghiệm: $(1; 3),\ (3; 1),\ \left(\frac{-7-\sqrt{31}}{4}; \frac{-7+\sqrt{31}}{4}\right),\ \left(\frac{-7+\sqrt{31}}{4}; \frac{-7-\sqrt{31}}{4}\right)$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Mất điểm đáng tiếc và cách khắc phục</span>
+          <h2>4 bẫy kinh điển cần tránh khi đi thi vào 10</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Quên đổi phút ra giờ khi vận tốc tính bằng $\text{km/h}$, hoặc quên điều kiện $x &gt; v_{\text{nước}}$ ở bài toán dòng nước.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Đồng bộ đơn vị trước khi lập PT ($30\text{ phút} = \frac{1}{2}\text{ h}$, $8\text{h}20\text{p} = \frac{25}{3}\text{ h}$); đặt rõ $v_{\text{thực}} &gt; v_{\text{nước}}$ và $x \in \mathbb{N}^*$ với số sản phẩm.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Trong bài toán làm chung công việc, cộng trực tiếp thời gian ($x + y = 16$) hoặc quên điều kiện $x, y &gt; T_{\text{chung}}$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Phải cộng NĂNG SUẤT (phần việc làm trong 1 giờ): $\frac{1}{x} + \frac{1}{y} = \frac{1}{16}$, và đặt điều kiện $x &gt; 16,\ y &gt; 16$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Giải hệ đối xứng loại I tìm ra $(S; P)$ nhưng quên kiểm tra điều kiện $S^2 \ge 4P$, dẫn đến kết luận nhầm nghiệm không có thực.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn kiểm tra $S^2 \ge 4P$ ngay khi tìm được $(S; P)$, sau đó mới giải phương trình $X^2 - SX + P = 0$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Khi giải hệ đẳng cấp bằng cách đặt $x = ty$, chia cả hai vế cho $y^2$ mà bỏ sót trường hợp $y = 0$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn xét riêng trường hợp $y = 0$ thay vào hệ trước khi đặt $x = ty$ với $y \ne 0$, hoặc khử vế phải giữ nguyên nhân tử $y$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">3 câu hỏi trắc nghiệm luyện phản xạ thi vào 10</span>
+          <h2>Kiểm tra nhanh kiến thức trọng tâm</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Một ca nô đi xuôi dòng $80\text{ km}$ và ngược dòng $80\text{ km}$ hết tổng cộng $\frac{25}{3}\text{ giờ}$. Biết vận tốc dòng nước là $4\text{ km/h}$. Gọi vận tốc thực của ca nô là $x\ (\text{km/h})$, điều kiện của $x$ và phương trình đúng là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$x &gt; 4$ và $\frac{80}{x+4} + \frac{80}{x-4} = \frac{25}{3}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$x &gt; 0$ và $\frac{80}{x+4} + \frac{80}{x-4} = \frac{25}{3}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$x &gt; 4$ và $\frac{80}{x+4} - \frac{80}{x-4} = \frac{25}{3}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$x &gt; 4$ và $\frac{80}{x} + \frac{80}{x-4} = \frac{25}{3}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Để ca nô đi được ngược dòng thì $v_{\text{ngược}} = x - 4 &gt; 0 \Leftrightarrow x &gt; 4$. Tổng thời gian đi và về là tổng hai phân thức $\frac{80}{x+4} + \frac{80}{x-4} = \frac{25}{3}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Cần pha $x\ (\text{ml})$ cồn $90^\circ$ với $y\ (\text{ml})$ cồn $50^\circ$ để được $1\text{ lít}$ cồn $70^\circ$. Hệ phương trình đúng để tìm $x, y$ là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,1,this)"><span class="qz-key">A</span><span>$\begin{cases} x + y = 1 \\ 0{,}9x + 0{,}5y = 0{,}7 \end{cases}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,1,this)"><span class="qz-key">B</span><span>$\begin{cases} x + y = 1000 \\ 0{,}9x + 0{,}5y = 700 \end{cases}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,1,this)"><span class="qz-key">C</span><span>$\begin{cases} x + y = 1000 \\ 0{,}9x + 0{,}5y = 70 \end{cases}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,1,this)"><span class="qz-key">D</span><span>$\begin{cases} x + y = 1000 \\ 90x + 50y = 700 \end{cases}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Đổi $1\text{ lít} = 1000\text{ ml}$. Lượng etanol nguyên chất trong $1000\text{ ml}$ cồn $70^\circ$ là $70\% \cdot 1000 = 700\text{ ml}$, nên $0{,}9x + 0{,}5y = 700$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Khi giải hệ phương trình đối xứng loại I bằng cách đặt $S = x + y$ và $P = xy$, điều kiện cần và đủ để tồn tại hai số thực $x, y$ là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,2,this)"><span class="qz-key">A</span><span>$S^2 + 4P \ge 0$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,2,this)"><span class="qz-key">B</span><span>$S^2 - 4P &gt; 0$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,2,this)"><span class="qz-key">C</span><span>$S^2 \ge 4P$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,2,this)"><span class="qz-key">D</span><span>$S \ge 2P$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Theo định lý Vi-ét đảo, $x, y$ là hai nghiệm thực của $X^2 - SX + P = 0$ khi và chỉ khi $\Delta = S^2 - 4P \ge 0 \Leftrightarrow S^2 \ge 4P$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">Sẵn sàng chinh phục điểm tối đa chuyên đề PT/HPT</span>
+          <h2>Tổng kết &amp; Ghi nhớ cốt lõi</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li>Quy trình 3 bước chuẩn: Lập PT/HPT (đặt ẩn, đơn vị, điều kiện, kẻ bảng) $\rightarrow$ Giải $\rightarrow$ Đối chiếu điều kiện và kết luận.</li><li>Chuyển động &amp; Năng suất: $S = v \cdot t$, $NS \cdot t = S$; chuyển động dòng nước chú ý $v_{\text{xuôi}} = v_{\text{thực}} + v_{\text{nước}}$, $v_{\text{ngược}} = v_{\text{thực}} - v_{\text{nước}}$ ($v_{\text{thực}} &gt; v_{\text{nước}}$).</li><li>Làm chung công việc: Quy tổng công việc là $1$; cộng năng suất $\frac{1}{x} + \frac{1}{y} = \frac{1}{T}$ với $x, y &gt; T$.</li><li>Nồng độ &amp; Độ cồn: Bảo toàn lượng chất tan (etanol/muối/axit) trước và sau khi pha trộn hoặc thêm nước.</li><li>Hệ đối xứng: Loại I đặt $S = x+y,\ P = xy$ ($S^2 \ge 4P$) kết hợp Vi-ét đảo; Loại II trừ vế theo vế tạo nhân tử $(x-y)$.</li><li>Hệ đẳng cấp: Khử hằng số tự do ở vế phải để phân tích nhân tử, hoặc xét $y = 0$ rồi đặt $x = ty$ khi $y \ne 0$.</li></ul>
+          <div class="summary-cta">🎯 Kẻ bảng 3 cột cho bài toán thực tế, kiểm tra chặt điều kiện $S^2 \ge 4P$ cho hệ đối xứng và không bỏ sót nghiệm $y = 0$ ở hệ đẳng cấp!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Giải bài toán bằng cách lập PT/HPT &amp; Hệ PT Nâng cao</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu bài học</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Quy trình 3 bước giải bài toán lập PT / HPT</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Dạng 1: Toán chuyển động &amp; Dòng nước</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Dạng 2–4: Năng suất, Công việc, Nồng độ &amp; Số – Hình học</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Hệ phương trình đối xứng Loại I &amp; Loại II</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Hệ phương trình đẳng cấp</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Bài toán Chuyển động dòng nước</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Bài toán Công việc (Lập hệ phương trình)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Hệ phương trình đối xứng Loại I</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 bẫy kinh điển cần tránh khi đi thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức trọng tâm</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết &amp; Ghi nhớ cốt lõi</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch01_b_lap_hpt_va_he_nc';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

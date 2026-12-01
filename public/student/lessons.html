@@ -1334,7 +1334,7 @@
       // Mặc định mở tab Video nếu có video, hoặc tab Bài học HTML nếu có HTML, nếu không thì mở tab Công thức
       if (lesson.video_url && lesson.video_url.trim()) {
         switchLessonTab('video');
-      } else if (lesson.html_content || lesson.document_url) {
+      } else if (lesson.html_content || lesson.html_filename || lesson.document_url) {
         switchLessonTab('doc');
       } else {
         switchLessonTab('formula');

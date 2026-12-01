@@ -109,6 +109,14 @@ function initSchema() {
   } catch (err) {
     console.warn('Lỗi kiểm tra dữ liệu ban đầu:', err.message);
   }
+
+  // Tự động bổ sung Slide Lý thuyết cho đủ 14 chương nếu còn thiếu (không ghi đè dữ liệu hiện có)
+  try {
+    const syncTheorySlides = require('./syncTheorySlides');
+    syncTheorySlides(db);
+  } catch (err) {
+    console.warn('Lỗi đồng bộ slide lý thuyết:', err.message);
+  }
 }
 
 // Khởi tạo bảng ngay khi load module

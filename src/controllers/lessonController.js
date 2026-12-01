@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const db = require('../database/db');
 const { logAction } = require('../utils/logger');
 const { cleanHtml } = require('../middlewares/sanitize');
@@ -263,23 +265,33 @@ function deleteLesson(req, res, next) {
 
 /**
  * Phục vụ nội dung HTML nguyên bản của bài giảng để hiển thị trong iframe
+ * Hỗ trợ cả HTML lưu trong DB (`html_content`) lẫn tệp tĩnh trong `public/slides/` (`html_filename`)
  */
 function getLessonHtml(req, res, next) {
   try {
     const { id } = req.params;
-    const lesson = db.prepare('SELECT id, title, html_content FROM lessons WHERE id = ?').get(id);
+    const lesson = db.prepare('SELECT id, title, html_content, html_filename FROM lessons WHERE id = ?').get(id);
 
     if (!lesson) {
       return res.status(404).send('<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#dc2626;"><h3>Không tìm thấy bài giảng.</h3></body></html>');
     }
 
-    if (!lesson.html_content) {
+    let htmlBody = lesson.html_content;
+    if (!htmlBody && lesson.html_filename) {
+      const safeName = path.basename(lesson.html_filename);
+      const slidePath = path.join(__dirname, '../../public/slides', safeName);
+      if (fs.existsSync(slidePath)) {
+        htmlBody = fs.readFileSync(slidePath, 'utf8');
+      }
+    }
+
+    if (!htmlBody) {
       return res.status(404).send('<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#64748b;"><h3>Bài giảng này không có nội dung HTML riêng.</h3></body></html>');
     }
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    return res.send(lesson.html_content);
+    return res.send(htmlBody);
   } catch (error) {
     next(error);
   }

@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Phương trình, Bất đẳng thức, BPT bậc nhất 1 ẩn &amp; PT Giá trị tuyệt đối</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Phương trình, Bất đẳng thức, BPT bậc nhất 1 ẩn &amp; PT Giá trị tuyệt đối</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 2 • ĐẠI SỐ 9 • ÔN THI VÀO 10</div>
+          <h1 class="cover-title">Phương trình, Bất đẳng thức, BPT bậc nhất 1 ẩn &amp; PT Giá trị tuyệt đối</h1>
+          <p class="cover-sub">Hệ thống lý thuyết trọng tâm, tính chất bất đẳng thức, phương pháp giải bất phương trình bậc nhất một ẩn và phương trình chứa dấu giá trị tuyệt đối (Tài liệu Thầy Đỗ Văn Bảo)</p>
+          <div class="cover-pills"><span class="cover-pill">Bất đẳng thức</span><span class="cover-pill">BĐT Cô-si &amp; Hằng đẳng thức</span><span class="cover-pill">BPT bậc nhất 1 ẩn</span><span class="cover-pill">Giá trị tuyệt đối</span><span class="cover-pill">Bẫy dấu &amp; Điều kiện</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">ĐỊNH HƯỚNG NĂNG LỰC</span>
+          <h2>Mục tiêu bài học</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Nắm vững Bất đẳng thức</h3>
+              </div>
+              <div class="card-body">Hiểu rõ định nghĩa $A \ge B \Leftrightarrow A - B \ge 0$ và các tính chất liên hệ thứ tự với phép cộng, phép nhân, lũy thừa.</div>
+              <div class="card-note">💡 Nền tảng cho mọi bài chứng minh BĐT &amp; tìm Min/Max</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Làm chủ BĐT phụ &amp; Cô-si</h3>
+              </div>
+              <div class="card-body">Vận dụng thành thạo $a^2+b^2 \ge 2ab$, $x+y \ge 2\sqrt{xy}$, $(a+b)^2 \ge 4ab$ và $\frac{1}{x}+\frac{1}{y} \ge \frac{4}{x+y}$.</div>
+              <div class="card-note">💡 Chú ý điều kiện áp dụng &amp; dấu bằng xảy ra</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚖️</span>
+                <h3>Giải BPT bậc nhất 1 ẩn</h3>
+              </div>
+              <div class="card-body">Giải nhanh, chuẩn xác bất phương trình $ax+b &gt; 0$ ($a \ne 0$), đặc biệt lưu ý quy tắc đổi chiều khi nhân/chia số âm.</div>
+              <div class="card-note">💡 Công cụ trực tiếp để xét khoảng phá dấu trị tuyệt đối</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔍</span>
+                <h3>Thành thạo PT Giá trị tuyệt đối</h3>
+              </div>
+              <div class="card-body">Phá dấu $|A(x)|$ đúng quy tắc theo $A(x) \ge 0$ hoặc $A(x) &lt; 0$, biết kiểm tra và loại nghiệm ngoại lai.</div>
+              <div class="card-note">💡 Tránh mất điểm oan ở câu 1, câu 5 đề thi vào 10</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CƠ BẢN</span>
+          <h2>Bất đẳng thức: Định nghĩa &amp; Tính chất cốt lõi</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Định nghĩa &amp; Nguyên tắc chứng minh</h3>
+                <ul><li>Các hệ thức dạng $a &gt; b$, $a &lt; b$, $a \ge b$, $a \le b$ gọi là <strong>bất đẳng thức</strong>.</li><li>Định nghĩa tương đương: $A \ge B \Leftrightarrow A - B \ge 0$.</li><li><strong>Phương pháp xét hiệu:</strong> Để chứng minh $A \ge B$, ta xét hiệu $A - B$ rồi biến đổi về tổng các bình phương hoặc tích các biểu thức không âm.</li><li>Ví dụ nền tảng: $a^2 + b^2 - 2ab = (a - b)^2 \ge 0 \Rightarrow a^2 + b^2 \ge 2ab$.</li></ul>
+              </div>
+              
+              <div class="col-box accent">
+                <h3>Các tính chất quan trọng</h3>
+                <ul><li><strong>Bắc cầu &amp; Phép cộng:</strong> $a \ge b, b \ge c \Rightarrow a \ge c$; $a \ge b \Rightarrow a + c \ge b + c$.</li><li><strong>Phép nhân (LƯU Ý):</strong> $a \ge b \Rightarrow ac \ge bc$ nếu $c &gt; 0$; $ad \le bd$ nếu $d &lt; 0$ *(đổi chiều!)*.</li><li><strong>Cộng / Trừ hai BĐT:</strong> Cộng cùng chiều ($a \ge b, c \ge d \Rightarrow a+c \ge b+d$); Trừ ngược chiều ($a \ge b, c \le d \Rightarrow a-c \ge b-d$).</li><li><strong>Lũy thừa:</strong> $a \ge b \ge 0 \Rightarrow a^n \ge b^n$ ($n \in \mathbb{N}$); $|a| \ge |b| \Rightarrow a^{2n} \ge b^{2n}$.</li><li><strong>Cơ số mũ:</strong> $a &gt; 1, m \ge n \Rightarrow a^m \ge a^n$; $0 &lt; a &lt; 1, m \ge n \Rightarrow a^m \le a^n$.</li></ul>
+              </div>
+            
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BỘ CÔNG CỤ CHỨNG MINH &amp; MIN/MAX</span>
+          <h2>Hệ thống Bất đẳng thức kinh điển (Phải thuộc lòng)</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">BĐT Cô-si (AM-GM) 2 số</div>
+              <div class="formula-math">$$x + y \ge 2\sqrt{xy}$$</div>
+              <div class="formula-cond">Với $x, y \ge 0$. Dấu &quot;$=$&quot; xảy ra khi $x = y$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Hệ quả số nghịch đảo</div>
+              <div class="formula-math">$$t + \frac{1}{t} \ge 2$$</div>
+              <div class="formula-cond">Với $t &gt; 0$. Dấu &quot;$=$&quot; xảy ra khi $t = 1$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">BĐT bình phương tổng</div>
+              <div class="formula-math">$$a^2 + b^2 \ge \frac{(a+b)^2}{2} \ge 2ab$$</div>
+              <div class="formula-cond">Đúng với mọi $a, b \in \mathbb{R}$. Dấu &quot;$=$&quot; khi $a = b$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">BĐT tích &amp; trung bình cộng</div>
+              <div class="formula-math">$$\frac{a^2+b^2}{2} \ge \left(\frac{a+b}{2}\right)^2 \ge ab$$</div>
+              <div class="formula-cond">Với mọi $a, b \in \mathbb{R}$ (tương đương $(a+b)^2 \ge 4ab$).</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">BĐT Cô-si dạng phân thức</div>
+              <div class="formula-math">$$\frac{1}{x} + \frac{1}{y} \ge \frac{4}{x+y}$$</div>
+              <div class="formula-cond">Với $x, y &gt; 0$. Dấu &quot;$=$&quot; xảy ra khi $x = y$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">BĐT ba biến đối xứng</div>
+              <div class="formula-math">$$a^2 + b^2 + c^2 \ge ab + bc + ca$$</div>
+              <div class="formula-cond">Đúng với mọi $a, b, c \in \mathbb{R}$. Dấu &quot;$=$&quot; khi $a = b = c$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">ĐỊNH NGHĨA &amp; QUY TẮC BIẾN ĐỔI</span>
+          <h2>Bất phương trình bậc nhất một ẩn</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Định nghĩa dạng chuẩn</h3>
+              </div>
+              <div class="card-body">Bất phương trình dạng $ax + b &gt; 0$ (hoặc $&lt; 0$, $\ge 0$, $\le 0$) với $a, b$ là các số đã cho và $a \ne 0$.</div>
+              <div class="card-note">💡 Nghiệm là tập hợp giá trị $x$ làm BĐT đúng</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔄</span>
+                <h3>Quy tắc chuyển vế</h3>
+              </div>
+              <div class="card-body">Khi chuyển một hạng tử từ vế này sang vế kia của BPT, ta phải <strong>đổi dấu</strong> hạng tử đó: $A + B &gt; C \Leftrightarrow A &gt; C - B$.</div>
+              <div class="card-note">💡 Giữ nguyên chiều bất đẳng thức</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">✖️</span>
+                <h3>Quy tắc nhân (chia) hai vế</h3>
+              </div>
+              <div class="card-body">Nhân/chia với số dương ($c &gt; 0$): <strong>giữ nguyên chiều</strong>. Nhân/chia với số âm ($c &lt; 0$): <strong>đổi chiều</strong> ngay lập tức!</div>
+              <div class="card-note">💡 Ví dụ: $-2x \ge 6 \Leftrightarrow x \le -3$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔗</span>
+                <h3>Ứng dụng trực tiếp</h3>
+              </div>
+              <div class="card-body">Là bước bắt buộc khi xét điều kiện phá dấu $|ax + b|$: chẳng hạn $2x - 1 \ge 0 \Leftrightarrow x \ge \frac{1}{2}$.</div>
+              <div class="card-note">💡 Xác định chính xác khoảng nghiệm hợp lệ</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">ĐỊNH NGHĨA &amp; PHÂN LOẠI DẠNG TOÁN</span>
+          <h2>Giá trị tuyệt đối &amp; Phương trình chứa dấu GTTĐ</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Định nghĩa &amp; Ý nghĩa hình học</h3>
+                <ul><li><strong>Ý nghĩa hình học:</strong> $|a|$ là khoảng cách từ điểm $a$ đến điểm $0$ trên trục số thực, nên luôn có $|a| \ge 0$ với mọi $a \in \mathbb{R}$.</li><li><strong>Công thức phá dấu:</strong> $$|A| = \begin{cases} A &amp; \text{khi } A \ge 0 \\ -A &amp; \text{khi } A &lt; 0 \end{cases}$$</li><li><strong>Ví dụ:</strong> $|2| = 2$, $|-3| = 3$; $|x - 1| = \begin{cases} x - 1 &amp; \text{khi } x \ge 1 \\ 1 - x &amp; \text{khi } x &lt; 1 \end{cases}$.</li></ul>
+              </div>
+              
+              <div class="col-box accent">
+                <h3>Các dạng PT cơ bản cần nhớ</h3>
+                <ul><li><strong>Dạng 1 ($|A(x)| = m$, $m$ hằng số):</strong> Nếu $m &lt; 0 \Rightarrow$ vô nghiệm. Nếu $m \ge 0 \Leftrightarrow A(x) = m$ hoặc $A(x) = -m$.</li><li><strong>Dạng 2 ($|A(x)| = |B(x)|$):</strong> Tương đương $A(x) = B(x)$ hoặc $A(x) = -B(x)$.</li><li><strong>Dạng 3 ($|A(x)| = B(x)$):</strong> Dạng trọng tâm trong đề thi vào 10 — bắt buộc xét dấu $A(x)$ hoặc đặt điều kiện $B(x) \ge 0$.</li></ul>
+              </div>
+            
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHƯƠNG PHÁP CHUẨN MỰC</span>
+          <h2>Quy trình 4 bước giải phương trình $|A(x)| = B(x)$</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Bước 1: Xét trường hợp 1 ($A(x) \ge 0$)</strong>
+                <div>Giải bất phương trình $A(x) \ge 0$ (hoặc đặt điều kiện $(*)$ nếu $A(x)$ là biểu thức bậc hai). Khi đó $|A(x)| = A(x)$, ta có phương trình $A(x) = B(x)$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Bước 2: Giải và đối chiếu điều kiện TH1</strong>
+                <div>Tìm nghiệm $x$ của $A(x) = B(x)$, sau đó <strong>so sánh hoặc thay trực tiếp</strong> vào điều kiện $A(x) \ge 0$ để nhận hay loại nghiệm.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Bước 3: Xét trường hợp 2 ($A(x) &lt; 0$)</strong>
+                <div>Với $A(x) &lt; 0$ (điều kiện $(**)$), ta có $|A(x)| = -A(x)$, đưa về phương trình $-A(x) = B(x)$ rồi giải và đối chiếu điều kiện $A(x) &lt; 0$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>Bước 4: Hợp nghiệm &amp; Kết luận</strong>
+                <div>Lấy hợp các nghiệm thỏa mãn từ cả hai trường hợp để viết tập nghiệm $S$. *Mẹo:* Có thể giải tương đương $\begin{cases} B(x) \ge 0 \\ A(x) = \pm B(x) \end{cases}$ để tránh giải BPT bậc hai.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">MINH HỌA PHẦN BẤT ĐẲNG THỨC (BÀI 6)</span>
+          <h2>Ví dụ 1: Vận dụng BĐT phụ tìm Giá trị lớn nhất</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho $a &gt; 0, b &gt; 0$ thỏa mãn $a^2 + b^2 = 4$. Tìm giá trị lớn nhất của biểu thức $M = \frac{ab}{a + b + 2}$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> Biến đổi tử số theo $a+b$: Từ $a^2 + b^2 = 4 \Rightarrow (a+b)^2 - 2ab = 4 \Rightarrow 2ab = (a+b)^2 - 4$.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> Rút gọn biểu thức $2M$: $2M = \frac{2ab}{a+b+2} = \frac{(a+b)^2 - 4}{a+b+2} = \frac{(a+b-2)(a+b+2)}{a+b+2} = a + b - 2$ (vì $a+b+2 &gt; 0$).</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> Đánh giá $a+b$ bằng BĐT phụ $a^2 + b^2 \ge \frac{(a+b)^2}{2}$: suy ra $(a+b)^2 \le 2(a^2+b^2) = 8 \Rightarrow a + b \le 2\sqrt{2}$.</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Suy ra $2M = a + b - 2 \le 2\sqrt{2} - 2 \Rightarrow M \le \sqrt{2} - 1$. Dấu &quot;$=$&quot; xảy ra khi $a = b$ và $a^2 + b^2 = 4 \Leftrightarrow a = b = \sqrt{2}$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $\max M = \sqrt{2} - 1$ đạt được khi $a = b = \sqrt{2}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">MINH HỌA PT GIÁ TRỊ TUYỆT ĐỐI (BÀI 1)</span>
+          <h2>Ví dụ 2: Giải phương trình $|x - 1| = 3x + 5$</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Giải phương trình: $|x - 1| = 3x + 5$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> <strong>Trường hợp 1:</strong> Xét $x - 1 \ge 0 \Leftrightarrow x \ge 1$. Khi đó $|x - 1| = x - 1$, phương trình trở thành: $x - 1 = 3x + 5$.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> Giải phương trình TH1: $2x = -6 \Leftrightarrow x = -3$. So với điều kiện $x \ge 1$, ta thấy $x = -3$ không thỏa mãn (loại).</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> <strong>Trường hợp 2:</strong> Xét $x - 1 &lt; 0 \Leftrightarrow x &lt; 1$. Khi đó $|x - 1| = 1 - x$, phương trình trở thành: $1 - x = 3x + 5$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Giải phương trình TH2: $4x = -4 \Leftrightarrow x = -1$. So với điều kiện $x &lt; 1$, ta thấy $x = -1$ thỏa mãn điều kiện.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> Vậy phương trình có nghiệm duy nhất $x = -1$ (tập nghiệm $S = \{-1\}$).</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">NÂNG CAO — THỬ NGHIỆM TRỰC TIẾP VÀO BIỂU THỨC (BÀI 6)</span>
+          <h2>Ví dụ 3: PT chứa GTTĐ biểu thức bậc hai</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Giải phương trình: $|x^2 + 3x - 1| = 2x + 1$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> <strong>Trường hợp 1:</strong> Đặt điều kiện $x^2 + 3x - 1 \ge 0 \ (*)$. Phương trình trở thành $x^2 + 3x - 1 = 2x + 1 \Leftrightarrow x^2 + x - 2 = 0 \Leftrightarrow x = 1$ hoặc $x = -2$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Thử lại vào $(*)$: Với $x = 1 \Rightarrow 1^2 + 3\cdot 1 - 1 = 3 \ge 0$ (nhận). Với $x = -2 \Rightarrow (-2)^2 + 3(-2) - 1 = -3 &lt; 0$ (loại).</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> <strong>Trường hợp 2:</strong> Đặt điều kiện $x^2 + 3x - 1 &lt; 0 \ (**)$. Phương trình trở thành $-(x^2 + 3x - 1) = 2x + 1 \Leftrightarrow x^2 + 5x = 0 \Leftrightarrow x = 0$ hoặc $x = -5$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> Thử lại vào $(**)$: Với $x = 0 \Rightarrow 0^2 + 3\cdot 0 - 1 = -1 &lt; 0$ (nhận). Với $x = -5 \Rightarrow (-5)^2 + 3(-5) - 1 = 9 \ge 0$ (loại).</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> Vậy tập nghiệm của phương trình là $S = \{0; 1\}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CẢNH BÁO PHÒNG THI</span>
+          <h2>4 Bẫy sai lầm kinh điển cần tránh</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Quên đổi chiều BĐT khi nhân/chia cho số âm: $-3x \ge 6 \Rightarrow x \ge -2$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Chia cả hai vế cho $-3 &lt; 0$ phải đổi chiều BĐT ngay: $-3x \ge 6 \Leftrightarrow x \le -2$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Áp dụng Cô-si $x + y \ge 2\sqrt{xy}$ hoặc $\frac{1}{x} + \frac{1}{y} \ge \frac{4}{x+y}$ khi biến chưa dương (hoặc quên dấu &quot;$=$&quot;).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn kiểm tra điều kiện $x, y \ge 0$ (hoặc $&gt; 0$ ở mẫu) và chỉ ra cụ thể giá trị biến làm dấu &quot;$=$&quot; xảy ra.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Phá dấu $|A(x)| = -A(x)$ nhưng bỏ quên dấu ngoặc: $-(x^2 + 3x - 1) = -x^2 + 3x - 1$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Phải đặt dấu trừ trước toàn bộ biểu thức: $-(x^2 + 3x - 1) = -x^2 - 3x + 1$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Giải xong phương trình $|A(x)| = B(x)$ rồi nhận tất cả nghiệm tìm được mà không đối chiếu điều kiện chia trường hợp.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Bắt buộc kiểm tra lại từng nghiệm với điều kiện $A(x) \ge 0$ (ở TH1) và $A(x) &lt; 0$ (ở TH2) để loại nghiệm ngoại lai.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LUYỆN TẬP TẠI LỚP</span>
+          <h2>Kiểm tra nhanh kiến thức</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Cho bất đẳng thức $a &gt; b$. Khẳng định nào sau đây luôn ĐÚNG?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$-2a + 1 &lt; -2b + 1$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$-2a + 1 &gt; -2b + 1$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$a^2 &gt; b^2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$\frac{1}{a} &lt; \frac{1}{b}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Nhân hai vế của $a &gt; b$ với $-2 &lt; 0$ ta đổi chiều được $-2a &lt; -2b$, cộng thêm $1$ vào hai vế được $-2a + 1 &lt; -2b + 1$. Các đáp án $a^2 &gt; b^2$ và $\frac{1}{a} &lt; \frac{1}{b}$ sai khi $a, b$ âm hoặc trái dấu.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Với mọi $x, y &gt; 0$ thỏa mãn $x + y = 4$, giá trị nhỏ nhất của biểu thức $P = \frac{1}{x} + \frac{1}{y}$ là bao nhiêu?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,0,this)"><span class="qz-key">A</span><span>$1$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,0,this)"><span class="qz-key">B</span><span>$2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,0,this)"><span class="qz-key">C</span><span>$4$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,0,this)"><span class="qz-key">D</span><span>$\frac{1}{2}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Áp dụng BĐT $\frac{1}{x} + \frac{1}{y} \ge \frac{4}{x+y}$ với $x, y &gt; 0$, thay $x + y = 4$ ta được $P \ge \frac{4}{4} = 1$. Dấu &quot;$=$&quot; xảy ra khi $x = y = 2$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Tập nghiệm của phương trình $|2x - 1| = 4x - 8$ là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,1,this)"><span class="qz-key">A</span><span>$S = \left\{\frac{7}{2}; \frac{3}{2}\right\}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,1,this)"><span class="qz-key">B</span><span>$S = \left\{\frac{7}{2}\right\}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,1,this)"><span class="qz-key">C</span><span>$S = \left\{\frac{3}{2}\right\}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,1,this)"><span class="qz-key">D</span><span>$S = \emptyset$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 TH1 ($x \ge \frac{1}{2}$): $2x - 1 = 4x - 8 \Leftrightarrow x = \frac{7}{2}$ (thỏa mãn). TH2 ($x &lt; \frac{1}{2}$): $1 - 2x = 4x - 8 \Leftrightarrow x = \frac{3}{2}$ (loại vì $\frac{3}{2} &gt; \frac{1}{2}$). Vậy $S = \left\{\frac{7}{2}\right\}$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">CHỐT KIẾN THỨC CHƯƠNG 2</span>
+          <h2>Tổng kết &amp; Ghi nhớ trọng tâm</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Nguyên tắc vàng chứng minh BĐT:</strong> Đưa $A \ge B$ về xét hiệu $A - B \ge 0$ (tổng bình phương) hoặc áp dụng bộ BĐT phụ quen thuộc.</li><li><strong>Cảnh giác dấu âm:</strong> Nhân/chia hai vế bất đẳng thức hay bất phương trình bậc nhất một ẩn với số âm phải <strong>đổi chiều ngay</strong>.</li><li><strong>Khi tìm Min/Max:</strong> Luôn chỉ ra rõ <strong>giá trị của biến tại dấu &quot;$=$&quot;</strong>; nếu nhiều BĐT thì dấu &quot;$=$&quot; phải xảy ra đồng thời.</li><li><strong>Giải PT chứa GTTĐ $|A(x)| = B(x)$:</strong> Chia 2 trường hợp $A(x) \ge 0$ và $A(x) &lt; 0$, hoặc đặt điều kiện $B(x) \ge 0$ rồi giải $A(x) = \pm B(x)$.</li><li><strong>Mẹo xử lý biểu thức bậc hai trong GTTĐ:</strong> Không cần giải BPT bậc hai, chỉ cần giữ điều kiện $(*)$, $(**)$ rồi thay trực tiếp nghiệm tìm được để kiểm tra dấu.</li></ul>
+          <div class="summary-cta">🎯 Nắm chắc quy tắc đổi chiều khi nhân số âm, thuộc lòng 5 bất đẳng thức phụ và luôn kiểm tra điều kiện nghiệm — bạn sẽ làm chủ trọn vẹn dạng toán BĐT &amp; Giá trị tuyệt đối trong đề thi vào 10!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Phương trình, Bất đẳng thức, BPT bậc nhất 1 ẩn &amp; PT Giá trị tuyệt đối</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu bài học</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Bất đẳng thức: Định nghĩa &amp; Tính chất cốt lõi</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Hệ thống Bất đẳng thức kinh điển (Phải thuộc lòng)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Bất phương trình bậc nhất một ẩn</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Giá trị tuyệt đối &amp; Phương trình chứa dấu GTTĐ</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Quy trình 4 bước giải phương trình $|A(x)| = B(x)$</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Vận dụng BĐT phụ tìm Giá trị lớn nhất</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Giải phương trình $|x - 1| = 3x + 5$</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: PT chứa GTTĐ biểu thức bậc hai</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 Bẫy sai lầm kinh điển cần tránh</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết &amp; Ghi nhớ trọng tâm</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch02_a_pt_bpt_va_tri_tuyet_doi';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

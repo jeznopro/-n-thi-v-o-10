@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết Nâng cao: Hình học phẳng Tổng hợp vào 10 (Tiếp tuyến, Điểm cố định, Bất biến, Quỹ tích, Cực trị)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết Nâng cao: Hình học phẳng Tổng hợp vào 10 (Tiếp tuyến, Điểm cố định, Bất biến, Quỹ tích, Cực trị)</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHUYÊN ĐỀ NÂNG CAO • HÌNH HỌC 9 ÔN THI VÀO 10</div>
+          <h1 class="cover-title">Hình học phẳng Tổng hợp: Tiếp tuyến, Bất biến, Quỹ tích &amp; Cực trị</h1>
+          <p class="cover-sub">Tổng hợp hệ thống định lý, mô hình kinh điển và chiến lược giải câu phân loại 9+ đề thi vào lớp 10 (Tài liệu Thầy Đỗ Văn Bảo)</p>
+          <div class="cover-pills"><span class="cover-pill">Hệ thức &amp; Tiếp tuyến</span><span class="cover-pill">Điểm cố định</span><span class="cover-pill">Đại lượng bất biến</span><span class="cover-pill">Quỹ tích 4 bước</span><span class="cover-pill">Cực trị hình học</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LỘ TRÌNH BÀI HỌC</span>
+          <h2>Mục tiêu chinh phục chuyên đề Hình học Tổng hợp</h2>
+        </div>
+        <p class="slide-sub">Từ nền tảng hệ thức đồng dạng đến bài toán phân loại 9+ vào lớp 10</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Hệ thức bằng nhau &amp; Tính toán</h3>
+              </div>
+              <div class="card-body">Thành thạo kỹ năng chuyển đổi tỉ số, dùng <strong>tứ giác nội tiếp</strong> và <strong>tam giác đồng dạng</strong> để chứng minh $a \cdot b = c \cdot d$ hay $MA^2 = MB \cdot MC$.</div>
+              <div class="card-note">💡 Chiếm trọn điểm ý a, b trong câu Hình học 3,5 điểm.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Làm chủ 5 mô hình kinh điển</h3>
+              </div>
+              <div class="card-body">Nhận diện nhanh các tính chất ẩn của mô hình <strong>1, 2, 3 tiếp tuyến</strong>, <strong>trực tâm $H$</strong> và <strong>hai đường tròn cắt nhau</strong>.</div>
+              <div class="card-note">💡 Thuộc mô hình giúp đọc đề là thấy hướng kẻ đường phụ.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📌</span>
+                <h3>Điểm cố định &amp; Đại lượng bất biến</h3>
+              </div>
+              <div class="card-body">Nắm chắc kỹ thuật dùng <strong>tích không đổi</strong> ($OH \cdot OK = R^2$, $OM = \frac{R^2}{OA}$) chứng minh điểm cố định, đường cố định.</div>
+              <div class="card-note">💡 Mở khóa ý c phân loại mức 8,5 – 9,5 điểm.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🏆</span>
+                <h3>Giải quyết Quỹ tích &amp; Cực trị</h3>
+              </div>
+              <div class="card-body">Áp dụng chuẩn <strong>quy trình 4 bước quỹ tích</strong> và <strong>4 bất đẳng thức cực trị</strong> (tam giác, đường xiên, dây cung, Cô-si).</div>
+              <div class="card-note">💡 Luôn kèm giới hạn quỹ tích và dấu bằng cực trị!</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 1/5</span>
+          <h2>Nền tảng Hệ thức bằng nhau &amp; Tính toán đường tròn</h2>
+        </div>
+        <p class="slide-sub">Công thức nền để chứng minh đẳng thức đoạn thẳng và tính độ dài, góc trong đề thi</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">1. Hệ thức tích qua Tam giác đồng dạng</div>
+              <div class="formula-math">a \cdot b = c \cdot d \iff \frac{a}{c} = \frac{d}{b}, \quad HQ \cdot HC = HP \cdot HB</div>
+              <div class="formula-cond">Khi $\Delta$ chứa các đoạn đồng dạng (g-g) hoặc trực tâm $H$ của $\Delta ABC$ nhọn ($BD \cap (O)=P$, $CE \cap (O)=Q$)</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">2. Phương tích tiếp tuyến &amp; Điểm chính giữa cung</div>
+              <div class="formula-math">MA^2 = MB \cdot MC, \qquad MC^2 = MN \cdot MA</div>
+              <div class="formula-cond">$M$ ngoài $(O)$, tiếp tuyến $MA$, cát tuyến $MBC$; hoặc $M$ chính giữa cung $BC$, $N = AM \cap BC$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">3. Hệ thức lượng &amp; Pytago tính toán</div>
+              <div class="formula-math">OI \cdot OM = OC^2 = R^2, \qquad BC = \sqrt{AB^2 - AC^2} = R\sqrt{3}</div>
+              <div class="formula-cond">$\Delta OCM$ vuông tại $C$, đường cao $CI$; hoặc $\Delta ABC$ vuông tại $C$ có $AC = R$, $AB = 2R$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">4. Bộ tính chất Đường cao – Trực tâm – Đường tròn</div>
+              <div class="formula-math">BEDC \text{ nội tiếp}, \quad DE \parallel PQ, \quad OA \perp PQ \text{ (trung trực)}</div>
+              <div class="formula-cond">$BD, CE$ là đường cao $\Delta ABC$ nhọn nội tiếp $(O)$ cắt $(O)$ tại $P, Q$</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 2/5</span>
+          <h2>Các mô hình Tiếp tuyến &amp; Hai đường tròn cắt nhau</h2>
+        </div>
+        <p class="slide-sub">Khai thác tối đa tính chất đối xứng, góc vuông và hệ thức lượng từ tiếp tuyến</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Hệ thống tính chất cần nhớ ngay khi vẽ hình</h3>
+                <ul><li><strong>1 tiếp tuyến $MA$, cát tuyến $MBC$ ($H$ trung điểm $BC$):</strong> $MA^2 = MB \cdot MC$; $OH \perp BC \Rightarrow$ tứ giác $MAOH$ nội tiếp đường tròn đường kính $MO$, suy ra $\widehat{MAH} = \widehat{MOH}$.</li><li><strong>2 tiếp tuyến cắt nhau ($MC, MD$):</strong> $MC = MD$; $OM \perp CD$ tại trung điểm $I$; $OCMD$ nội tiếp đường kính $OM$; $OI \cdot OM = R^2$ và $MC^2 = MA \cdot MB$.</li><li><strong>3 tiếp tuyến nửa $(O)$ ($Ax, By$ và $CD$ tại $E$):</strong> $CD = AC + BD$; $\widehat{COD} = 90^\circ$; $AC \cdot BD = OE^2 = R^2$; giao điểm $F = AD \cap BC$ thỏa $EF \perp AB$.</li><li><strong>Hai đường tròn $(O), (O&#x27;)$ cắt nhau tại $A, B$:</strong> Đường nối tâm $OO&#x27;$ là đường trung trực của dây chung $AB$ ($OO&#x27; \perp AB$ tại trung điểm $H$); kết hợp đường trung bình và tiếp tuyến tại $A$.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 320 210" class="slide-svg" role="img" aria-label="Hai tiếp tuyến cắt nhau">
+        <circle cx="210" cy="105" r="65" fill="rgba(45,74,62,0.06)" stroke="#2D4A3E" stroke-width="2.4"/>
+        <line x1="45" y1="105" x2="180" y2="48" stroke="#B85D3B" stroke-width="2.3"/>
+        <line x1="45" y1="105" x2="180" y2="162" stroke="#B85D3B" stroke-width="2.3"/>
+        <line x1="45" y1="105" x2="210" y2="105" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <line x1="210" y1="105" x2="180" y2="48" stroke="#2D4A3E" stroke-width="1.8"/>
+        <line x1="210" y1="105" x2="180" y2="162" stroke="#2D4A3E" stroke-width="1.8"/>
+        <line x1="180" y1="48" x2="180" y2="162" stroke="#C29B38" stroke-width="1.8"/>
+        <circle cx="45" cy="105" r="4" fill="#B85D3B"/>
+        <circle cx="210" cy="105" r="3.5" fill="currentColor"/>
+        <text x="27" y="109" font-size="14" font-weight="bold" fill="#B85D3B">M</text>
+        <text x="177" y="38" font-size="13" font-weight="bold" fill="currentColor">A</text>
+        <text x="177" y="179" font-size="13" font-weight="bold" fill="currentColor">B</text>
+        <text x="217" y="109" font-size="13" font-weight="bold" fill="currentColor">O</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 3/5</span>
+          <h2>Trực tâm, Điểm cố định &amp; Đại lượng bất biến</h2>
+        </div>
+        <p class="slide-sub">Kết nối các đại lượng cố định bằng đẳng thức tích và tam giác đồng dạng</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Kỹ thuật tìm yếu tố bất biến khi hình chuyển động</h3>
+                <ul><li><strong>Tam giác nội tiếp $(O)$ có trực tâm $H$ ($BD, CE, AI$):</strong> $6$ tứ giác nội tiếp ($BEDC, BEHI, IHDC...$); $IA$ phân giác $\widehat{EID}$; $K = AH \cap (O)$ đối xứng $H$ qua $BC$; hình bình hành $BHCF \Rightarrow A, O, F$ thẳng hàng và $AH = 2OM$.</li><li><strong>Chứng minh điểm cố định:</strong> Vẽ thêm vị trí đặc biệt để dự đoán điểm $K$, rồi chứng minh $K$ thuộc tia/đường cố định và có khoảng cách không đổi (VD: $OH \cdot OK = R^2 \Rightarrow OK = \frac{R^2}{OH}$).</li><li><strong>Chứng minh đại lượng không đổi (Bất biến):</strong> Quy về tích không đổi ($OI \cdot OM = R^2$, $AE \cdot AC = OA^2 - R^2$), độ dài không đổi ($OM = \frac{R^2}{OA}$) hoặc góc không đổi ($\widehat{KBO} = 90^\circ \Rightarrow KB$ là tiếp tuyến).</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 260 220" class="slide-svg" role="img" aria-label="Tứ giác nội tiếp đường tròn">
+        <circle cx="130" cy="110" r="82" fill="rgba(45,74,62,0.05)" stroke="#2D4A3E" stroke-width="2.3"/>
+        <polygon points="82,43 195,60 198,155 62,155" fill="rgba(194,155,56,0.12)" stroke="#B85D3B" stroke-width="2.3"/>
+        <line x1="82" y1="43" x2="198" y2="155" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <line x1="195" y1="60" x2="62" y2="155" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <circle cx="130" cy="110" r="3" fill="currentColor"/>
+        <text x="72" y="35" font-size="13" font-weight="bold" fill="currentColor">A</text>
+        <text x="200" y="56" font-size="13" font-weight="bold" fill="currentColor">B</text>
+        <text x="204" y="165" font-size="13" font-weight="bold" fill="currentColor">C</text>
+        <text x="46" y="165" font-size="13" font-weight="bold" fill="currentColor">D</text>
+        <text x="115" y="106" font-size="12" fill="currentColor">O</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 4/5</span>
+          <h2>Phương pháp giải bài toán Quỹ tích (Tập hợp điểm)</h2>
+        </div>
+        <p class="slide-sub">Quy trình 4 bước chuẩn mực và 5 quỹ tích cơ bản không thể quên</p>
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>Phân tích &amp; Dự đoán quỹ tích</strong>
+                <div>Phân biệt yếu tố cố định và di động; thử $2$–$3$ vị trí đặc biệt (vị trí biên, vị trí đối xứng) để dự đoán hình $\mathcal{H}$ và phần giới hạn của điểm $M$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>Phần thuận &amp; Xác định giới hạn</strong>
+                <div>Chứng minh điểm $M$ thỏa đề bài luôn thuộc một trong <strong>5 quỹ tích cơ bản</strong>: (1) $2$ đường song song cách $d$ khoảng $a$; (2) Đường tròn $(O; R)$; (3) Trung trực $AB$; (4) Tia phân giác $\widehat{xOy}$; (5) <strong>Hai cung chứa góc $\alpha$</strong> dựng trên $AB$. Xác định rõ giới hạn chuyển động (đầu mút lấy hay bỏ).</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>Chứng minh phần đảo</strong>
+                <div>Lấy điểm $M&#x27;$ bất kỳ thuộc hình $\mathcal{H}$ (nằm trong phần giới hạn vừa tìm), dựng lại hình tương ứng và chứng minh $M&#x27;$ thỏa mãn đúng tính chất $\mathcal{T}$ của giả thiết.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>Kết luận chặt chẽ</strong>
+                <div>Nêu rõ tên hình $\mathcal{H}$ (đoạn thẳng, cung tròn, đường tròn...), tâm/bán kính hoặc hai đầu mút cụ thể (ghi rõ có lấy hai đầu mút hay loại trừ).</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LÝ THUYẾT CỐT LÕI 5/5</span>
+          <h2>Phương pháp giải Cực trị hình học (GTLN – GTNN)</h2>
+        </div>
+        <p class="slide-sub">4 công cụ đánh giá bất đẳng thức trọng tâm kèm điều kiện dấu bằng</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📏</span>
+                <h3>1. Bất đẳng thức tam giác &amp; 3 điểm</h3>
+              </div>
+              <div class="card-body">Với ba điểm $A, B, C$ bất kỳ: $|AB - BC| \le AC \le AB + BC$. Dấu &quot;$=$&quot; ở $AB + BC = AC$ xảy ra khi $A, B, C$ thẳng hàng và $B$ nằm giữa $A, C$.</div>
+              <div class="card-note">💡 Thường dùng tìm min tổng hai đoạn thẳng $MA + MB$.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>2. Đường vuông góc &amp; Đường xiên</h3>
+              </div>
+              <div class="card-body">Từ $M \notin d$, hạ $MH \perp d$ ($H \in d$). Mọi điểm $A \in d$ đều có $MH \le MA$. Dấu &quot;$=$&quot; khi $A \equiv H$.</div>
+              <div class="card-note">💡 Áp dụng khi một đầu mút chạy trên đường thẳng cố định.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⭕</span>
+                <h3>3. Quan hệ dây cung &amp; Đường kính</h3>
+              </div>
+              <div class="card-body">Trong đường tròn $(O; R)$, mọi dây cung $AB$ đều thỏa mãn $AB \le 2R$. Dấu &quot;$=$&quot; xảy ra khi $AB$ là đường kính của $(O)$.</div>
+              <div class="card-note">💡 Dùng tìm GTLN độ dài dây, chu vi, diện tích tam giác nội tiếp.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⚖️</span>
+                <h3>4. Hệ thức bất biến + BĐT Cô-si</h3>
+              </div>
+              <div class="card-body">Khi có tích không đổi $x \cdot y = k^2$ (như $AC \cdot BD = R^2$), dùng $x + y \ge 2\sqrt{xy} = 2k$. Dấu &quot;$=$&quot; khi $x = y$.</div>
+              <div class="card-note">💡 Bắt buộc chỉ rõ vị trí điểm di động tại dấu bằng!</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 1/3</span>
+          <h2>Ví dụ 1: Hai tiếp tuyến, Điểm cố định &amp; Góc bất biến</h2>
+        </div>
+        <p class="slide-sub">Khai thác tích không đổi $R^2$ để chứng minh điểm cố định và tiếp tuyến</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout ">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho đường tròn $(O; R)$ và dây $AB &lt; 2R$ cố định. Từ điểm $M$ tùy ý trên tia $BA$ (nằm ngoài $(O)$), kẻ hai tiếp tuyến $MC, MD$ với $(O)$ ($C, D$ là tiếp điểm). Kẻ $OH \perp AB$ ($H \in AB$); $CD$ cắt $OM, OH$ lần lượt tại $I$ và $K$. Chứng minh rằng:<br>a) $OI \cdot OM = R^2$;   b) $OH \cdot OK = R^2$, từ đó suy ra $CD$ luôn đi qua điểm cố định;   c) $\widehat{KBO} = 90^\circ$.</div>
+              </div>
+              <div class="diagram-box small">
+      <svg viewBox="0 0 320 210" class="slide-svg" role="img" aria-label="Hai tiếp tuyến cắt nhau">
+        <circle cx="210" cy="105" r="65" fill="rgba(45,74,62,0.06)" stroke="#2D4A3E" stroke-width="2.4"/>
+        <line x1="45" y1="105" x2="180" y2="48" stroke="#B85D3B" stroke-width="2.3"/>
+        <line x1="45" y1="105" x2="180" y2="162" stroke="#B85D3B" stroke-width="2.3"/>
+        <line x1="45" y1="105" x2="210" y2="105" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <line x1="210" y1="105" x2="180" y2="48" stroke="#2D4A3E" stroke-width="1.8"/>
+        <line x1="210" y1="105" x2="180" y2="162" stroke="#2D4A3E" stroke-width="1.8"/>
+        <line x1="180" y1="48" x2="180" y2="162" stroke="#C29B38" stroke-width="1.8"/>
+        <circle cx="45" cy="105" r="4" fill="#B85D3B"/>
+        <circle cx="210" cy="105" r="3.5" fill="currentColor"/>
+        <text x="27" y="109" font-size="14" font-weight="bold" fill="#B85D3B">M</text>
+        <text x="177" y="38" font-size="13" font-weight="bold" fill="currentColor">A</text>
+        <text x="177" y="179" font-size="13" font-weight="bold" fill="currentColor">B</text>
+        <text x="217" y="109" font-size="13" font-weight="bold" fill="currentColor">O</text>
+      </svg>
+    </div>
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> a) Vì $MC, MD$ là hai tiếp tuyến của $(O)$ nên $OC \perp MC$ và $OM \perp CD$ tại $I$. Xét $\Delta OCM$ vuông tại $C$ có đường cao $CI$, theo hệ thức lượng ta có: $OI \cdot OM = OC^2 = R^2$ (không đổi).</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> b) Xét $\Delta OIK$ và $\Delta OHM$ có $\widehat{HOI}$ chung và $\widehat{OIK} = \widehat{OHM} = 90^\circ \Rightarrow \Delta OIK \sim \Delta OHM$ (g-g) $\Rightarrow \frac{OI}{OH} = \frac{OK}{OM} \Rightarrow OH \cdot OK = OI \cdot OM = R^2$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> Vì dây $AB$ cố định và $OH \perp AB$ nên điểm $H$ cố định và độ dài $OH$ không đổi. Do $OK = \frac{R^2}{OH}$ không đổi và $K$ thuộc tia $OH$ cố định nên $K$ cố định. Vậy $CD$ luôn đi qua điểm cố định $K$.</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> c) Từ $OH \cdot OK = R^2 = OB^2 \Rightarrow \frac{OH}{OB} = \frac{OB}{OK}$. Xét $\Delta OHB$ và $\Delta OBK$ có $\widehat{HOB}$ chung và $\frac{OH}{OB} = \frac{OB}{OK} \Rightarrow \Delta OHB \sim \Delta OBK$ (c-g-c) $\Rightarrow \widehat{OBK} = \widehat{OHB} = 90^\circ$ (hay $KB$ là tiếp tuyến của $(O)$).</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $OI \cdot OM = OH \cdot OK = R^2$; đường thẳng $CD$ luôn đi qua điểm cố định $K$ trên tia $OH$ ($OK = \frac{R^2}{OH}$); và $\widehat{KBO} = 90^\circ$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 2/3</span>
+          <h2>Ví dụ 2: Đường kính quay, Bất biến &amp; Đường cố định</h2>
+        </div>
+        <p class="slide-sub">Bài toán phân loại 9+ kết hợp trực tâm, hình bình hành và quỹ tích tâm ngoại tiếp</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho đường tròn $(O; R)$ và điểm $A$ cố định ở ngoài $(O)$. $BC$ là đường kính bất kỳ của $(O)$ sao cho $A, B, C$ không thẳng hàng. Đường tròn $(ABC)$ cắt $OA$ tại điểm thứ hai $M$. Các đường thẳng $AB, AC$ cắt $(O)$ tại $D, E$; $DE$ cắt $OA$ tại $K$. Chứng minh:<br>a) $M$ cố định;   b) $K$ cố định;   c) Tâm $J$ của đường tròn ngoại tiếp $\Delta ADE$ chạy trên một đường thẳng cố định khi $BC$ quay quanh $O$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> a) Xét $\Delta OMB$ và $\Delta OCA$: có $\widehat{MOB} = \widehat{COA}$ (đối đỉnh) và $\widehat{BMO} = \widehat{BMA} = \widehat{BCA} = \widehat{OCA}$ (hai góc nội tiếp cùng chắn cung $AB$ của $(ABC)$). Suy ra $\Delta OMB \sim \Delta OCA$ (g-g) $\Rightarrow OM = \frac{OB \cdot OC}{OA} = \frac{R^2}{OA}$ không đổi. Vì $M$ thuộc tia đối tia $OA$ cố định nên $M$ cố định.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> b) Tứ giác $BDEC$ nội tiếp $(O) \Rightarrow \widehat{AEK} = \widehat{ABC}$ (cùng bù $\widehat{DEC}$), mà $\widehat{ABC} = \widehat{AMC}$ (cùng chắn cung $AC$ của $(ABC)$) $\Rightarrow \widehat{AEK} = \widehat{AMC}$. Suy ra $\Delta AEK \sim \Delta AMC$ (g-g) $\Rightarrow AK \cdot AM = AE \cdot AC = OA^2 - R^2$ không đổi (phương tích từ $A$ tới $(O)$). Do $A, M$ cố định và $K$ thuộc tia $AO$ nên $AK = \frac{OA^2 - R^2}{AM}$ không đổi $\Rightarrow K$ cố định.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> c) Do $BC$ là đường kính của $(O)$ nên $CD \perp AB, BE \perp AC$; trực tâm $H = BE \cap CD$ của $\Delta ABC$ cho $(ADE)$ là đường tròn đường kính $AH$ (tâm $J$ là trung điểm $AH$). Kẻ đường kính $AF$ của $(ABC)$: $BHCF$ là hình bình hành nên $O$ là trung điểm $HF$, lại có $\widehat{AMF} = 90^\circ \Rightarrow MF \perp OA$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Lấy $M&#x27;$ đối xứng với $M$ qua $O$ ($M&#x27;$ cố định trên đoạn $OA$ với $OM&#x27; = \frac{R^2}{OA}$). Tứ giác $HFM&#x27;M$ là hình bình hành $\Rightarrow HM&#x27; \parallel MF \perp OA$. Gọi $P$ là trung điểm $AM&#x27;$ ($P$ cố định), $JP$ là đường trung bình $\Delta AHM&#x27; \Rightarrow JP \parallel HM&#x27; \Rightarrow JP \perp OA$. Vậy $J$ luôn chạy trên đường thẳng cố định vuông góc với $OA$ tại $P$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> $OM = \frac{R^2}{OA}$ ($M$ cố định); $AK = \frac{OA^2 - R^2}{AM}$ ($K$ cố định); tâm $J$ của $(ADE)$ chạy trên đường thẳng cố định vuông góc với $OA$ tại trung điểm $P$ của $AM&#x27;$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 3/3</span>
+          <h2>Ví dụ 3: Ba tiếp tuyến nửa đường tròn &amp; Cực trị hình học</h2>
+        </div>
+        <p class="slide-sub">Kết hợp mô hình 3 tiếp tuyến với bất đẳng thức Cô-si và điều kiện dấu bằng</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho nửa đường tròn $(O; R)$ đường kính $AB$. Vẽ hai tiếp tuyến $Ax, By$ cùng phía với nửa đường tròn. Lấy điểm $E$ trên nửa đường tròn ($E \ne A, B$), tiếp tuyến tại $E$ cắt $Ax, By$ lần lượt tại $C$ và $D$.<br>a) Chứng minh $\widehat{COD} = 90^\circ$ và $AC \cdot BD = R^2$.<br>b) Tìm vị trí của điểm $E$ để đoạn thẳng $CD$ và chu vi tứ giác $ABDC$ đạt giá trị nhỏ nhất.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> a) Theo tính chất hai tiếp tuyến cắt nhau: $OC, OD$ lần lượt là tia phân giác của hai góc kề bù $\widehat{AOE}$ và $\widehat{BOE} \Rightarrow OC \perp OD \Rightarrow \widehat{COD} = 90^\circ$. Ta cũng có $AC = CE$ và $BD = DE$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Xét $\Delta COD$ vuông tại $O$ có $OE \perp CD$ (tính chất tiếp tuyến), áp dụng hệ thức lượng trong tam giác vuông ta có: $CE \cdot DE = OE^2 = R^2 \Rightarrow AC \cdot BD = R^2$ (không đổi).</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> b) Ta có $CD = CE + ED = AC + BD$. Áp dụng bất đẳng thức Cô-si cho hai độ dài dương $AC, BD$: $CD = AC + BD \ge 2\sqrt{AC \cdot BD} = 2\sqrt{R^2} = 2R$. Chu vi tứ giác $ABDC$ là $P = AB + AC + BD + CD = 2R + 2CD \ge 2R + 4R = 6R$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> Dấu &quot;$=$&quot; xảy ra khi và chỉ khi $AC = BD \Leftrightarrow CE = DE \Leftrightarrow E$ là trung điểm $CD \Leftrightarrow OE \perp AB \Leftrightarrow E$ là điểm chính giữa của nửa đường tròn $(O)$.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> $AC \cdot BD = R^2$; $\min CD = 2R$ và giá trị nhỏ nhất của chu vi tứ giác $ABDC$ bằng $6R$, đạt được khi $E$ là điểm chính giữa cung $AB$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LƯU Ý TRÁNH SAI LẦM</span>
+          <h2>4 cái bẫy kinh điển khiến học sinh mất điểm oan khi thi vào 10</h2>
+        </div>
+        <p class="slide-sub">So sánh lỗi thường gặp và cách trình bày chuẩn chấm điểm thi vào 10</p>
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Giải bài toán quỹ tích chỉ làm phần thuận ($M$ có tính chất $\mathcal{T} \Rightarrow M \in \mathcal{H}$) rồi kết luận ngay cả đường thẳng hoặc cả đường tròn.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Phải kiểm tra <strong>giới hạn</strong> (bỏ hai đầu mút nếu điểm chạy trên cung mở/đoạn hở) và trình bày đầy đủ <strong>phần đảo</strong> trước khi kết luận.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Thấy $OK$ biểu diễn qua đại lượng đang chạy (như $OM$) hoặc quên chứng minh $K$ nằm trên tia cố định đã kết luận $K$ cố định.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Phải chỉ rõ $K$ nằm trên <strong>đường/tia cố định</strong> (như tia $OH \perp AB$) và $OK = \frac{R^2}{OH}$ <strong>chỉ phụ thuộc hằng số cố định</strong>.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Đánh giá được $CD \ge 2R$ (hoặc $AB \le 2R$) rồi kết luận $\min CD = 2R$ mà quên chỉ ra vị trí điểm để dấu bằng xảy ra.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn kiểm tra <strong>dấu &quot;$=$&quot; có tồn tại trong miền điều kiện</strong> hay không và chỉ rõ vị trí điểm (VD: $E$ là điểm chính giữa cung $AB$).</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Nhầm $\widehat{MAB} = \widehat{ABC}$ trong cát tuyến $MBC$, hoặc áp dụng nhầm góc đồng vị khi chứng minh $DE \parallel PQ$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Kiểm tra đúng <strong>cung bị chắn</strong>: góc tạo bởi tia tiếp tuyến và dây $\widehat{MAB}$ bằng góc nội tiếp $\widehat{BCA}$ cùng chắn <strong>cung $AB$</strong>.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">LUYỆN TẬP TRẮC NGHIỆM</span>
+          <h2>Kiểm tra nhanh kiến thức Hình học Tổng hợp</h2>
+        </div>
+        <p class="slide-sub">3 câu hỏi vận dụng nhanh công thức tiếp tuyến, bất biến và cực trị</p>
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Từ điểm $M$ ngoài $(O; R)$ kẻ tiếp tuyến $MA$ ($A$ là tiếp điểm) và cát tuyến $MBC$ ($B$ nằm giữa $M$ và $C$). Biết $MB = 4\text{ cm}$, $MC = 9\text{ cm}$. Độ dài đoạn $MA$ bằng:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$6\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$5\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$13\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$36\text{ cm}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Xét $\Delta MAB \sim \Delta MCA$ (g-g) $\Rightarrow MA^2 = MB \cdot MC = 4 \cdot 9 = 36 \Rightarrow MA = 6\text{ cm}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Cho $(O; 6\text{ cm})$ và dây $AB$ cố định có khoảng cách $OH = 4\text{ cm}$. Từ $M$ bất kỳ trên tia $BA$ (ngoài $(O)$) kẻ hai tiếp tuyến $MC, MD$; $CD$ cắt tia $OH$ tại $K$. Độ dài $OK$ luôn bằng:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,2,this)"><span class="qz-key">A</span><span>$6\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,2,this)"><span class="qz-key">B</span><span>$8\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,2,this)"><span class="qz-key">C</span><span>$9\text{ cm}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,2,this)"><span class="qz-key">D</span><span>$12\text{ cm}$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Ta có $OI \cdot OM = R^2 = 36$ và $\Delta OIK \sim \Delta OHM \Rightarrow OH \cdot OK = OI \cdot OM = 36 \Rightarrow OK = \frac{36}{4} = 9\text{ cm}$ (không đổi).</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Cho nửa đường tròn $(O; R)$ đường kính $AB$, hai tiếp tuyến $Ax, By$ cùng phía. Tiếp tuyến tại $E$ thuộc nửa đường tròn ($E \ne A, B$) cắt $Ax, By$ tại $C, D$. Giá trị nhỏ nhất của chu vi tứ giác $ABDC$ là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,2,this)"><span class="qz-key">A</span><span>$4R$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,2,this)"><span class="qz-key">B</span><span>$5R$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,2,this)"><span class="qz-key">C</span><span>$6R$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,2,this)"><span class="qz-key">D</span><span>$8R$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Ta có $CD = AC + BD$ và $AC \cdot BD = R^2 \Rightarrow CD \ge 2\sqrt{AC \cdot BD} = 2R$. Chu vi $ABDC = 2R + 2CD \ge 6R$ (đạt được khi $E$ chính giữa cung $AB$).</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">GHI NHỚ TRỌNG TÂM</span>
+          <h2>Tổng kết chiến lược giải Hình học phẳng vào 10</h2>
+        </div>
+        <p class="slide-sub">Hệ thống hóa toàn bộ tư duy từ nhận diện mô hình đến bài toán phân loại 9+</p>
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Hệ thức bằng nhau:</strong> Dùng tam giác đồng dạng (nhờ góc nội tiếp, góc tiếp tuyến – dây, tứ giác nội tiếp) và hệ thức lượng tam giác vuông để chứng minh $a \cdot b = c \cdot d$ hay $MA^2 = MB \cdot MC$.</li><li><strong>Mô hình Tiếp tuyến &amp; Trực tâm:</strong> Ghi nhớ nhanh $OCMD$ nội tiếp, $OI \cdot OM = R^2$; $3$ tiếp tuyến có $\widehat{COD} = 90^\circ$, $AC \cdot BD = R^2$; trực tâm $H$ có hình bình hành $BHCF$ và $AH = 2OM$.</li><li><strong>Điểm cố định – Bất biến:</strong> Dự đoán ở vị trí đặc biệt, sau đó đưa về tích không đổi ($OH \cdot OK = R^2$, $OM = \frac{R^2}{OA}$) trên đường/tia cố định.</li><li><strong>Quỹ tích (Tập hợp điểm):</strong> Nắm vững $5$ quỹ tích cơ bản (nhất là cung chứa góc $\alpha$), trình bày đủ <strong>Phân tích – Phần thuận &amp; Giới hạn – Phần đảo – Kết luận</strong>.</li><li><strong>Cực trị hình học:</strong> Vận dụng BĐT tam giác, đường vuông góc $\le$ đường xiên, dây cung $\le 2R$ và BĐT Cô-si; luôn chỉ rõ <strong>vị trí dấu bằng xảy ra</strong>.</li></ul>
+          <div class="summary-cta">🎯 Bí quyết ăn trọn câu Hình học phân loại vào 10: Luôn nối các điểm cố định, kẻ thêm đường kính hoặc tiếp tuyến phụ để khai thác tứ giác nội tiếp và tích không đổi!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Hình học phẳng Tổng hợp: Tiếp tuyến, Bất biến, Quỹ tích &amp; Cực trị</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu chinh phục chuyên đề Hình học Tổng hợp</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Nền tảng Hệ thức bằng nhau &amp; Tính toán đường tròn</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Các mô hình Tiếp tuyến &amp; Hai đường tròn cắt nhau</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Trực tâm, Điểm cố định &amp; Đại lượng bất biến</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Phương pháp giải bài toán Quỹ tích (Tập hợp điểm)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Phương pháp giải Cực trị hình học (GTLN – GTNN)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Hai tiếp tuyến, Điểm cố định &amp; Góc bất biến</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Đường kính quay, Bất biến &amp; Đường cố định</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Ba tiếp tuyến nửa đường tròn &amp; Cực trị hình học</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 cái bẫy kinh điển khiến học sinh mất điểm oan khi thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức Hình học Tổng hợp</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết chiến lược giải Hình học phẳng vào 10</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch09_b_hinh_hoc_phang_nang_cao';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

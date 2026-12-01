@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Lý thuyết: Đường tròn ngoại/nội tiếp tam giác, Tứ giác nội tiếp &amp; Đa giác đều</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Lý thuyết: Đường tròn ngoại/nội tiếp tam giác, Tứ giác nội tiếp &amp; Đa giác đều</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 9 • HÌNH HỌC PHẲNG • ÔN THI VÀO 10</div>
+          <h1 class="cover-title">Đường tròn Ngoại/Nội tiếp, Tứ giác Nội tiếp &amp; Đa giác đều</h1>
+          <p class="cover-sub">Tổng hợp trọn bộ định nghĩa, định lý, 4 cách chứng minh tứ giác nội tiếp, mô hình kinh điển thi vào 10 và công thức đa giác đều – phép quay.</p>
+          <div class="cover-pills"><span class="cover-pill">Góc nội tiếp</span><span class="cover-pill">Đường tròn ngoại/nội tiếp</span><span class="cover-pill">Tứ giác nội tiếp</span><span class="cover-pill">Đa giác đều</span><span class="cover-pill">Phép quay</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Mục tiêu trọng tâm của chuyên đề</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎯</span>
+                <h3>Nắm vững Góc &amp; Đường tròn của tam giác</h3>
+              </div>
+              <div class="card-body">Vận dụng định lý góc nội tiếp, xác định tâm và tính bán kính $R, r$ đường tròn ngoại tiếp, nội tiếp của tam giác vuông, vuông cân và tam giác đều.</div>
+              <div class="card-note">💡 Nền tảng giải quyết mọi bài toán tính góc và bán kính.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Thành thạo 4 cách chứng minh Tứ giác nội tiếp</h3>
+              </div>
+              <div class="card-body">Nhận diện và chứng minh thành thạo bằng 4 phương pháp: tổng hai góc đối $180^\circ$, hai đỉnh kề cùng nhìn một cạnh, 4 đỉnh cách đều hoặc góc ngoài.</div>
+              <div class="card-note">💡 Câu hỏi chắc chắn xuất hiện trong đề tuyển sinh vào 10.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🔗</span>
+                <h3>Làm chủ mô hình kinh điển thi vào 10</h3>
+              </div>
+              <div class="card-body">Khai thác chuỗi tứ giác nội tiếp từ mô hình trực tâm tam giác nhọn và hai tiếp tuyến cắt nhau để chứng minh góc bằng nhau, tích đoạn thẳng.</div>
+              <div class="card-note">💡 Chìa khóa chinh phục ý b, c trong bài hình tổng hợp.</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">⬡</span>
+                <h3>Nhận dạng Đa giác đều &amp; Phép quay</h3>
+              </div>
+              <div class="card-body">Tính số đo góc trong đa giác đều $n$ cạnh, tính cạnh ngoại tiếp $(O;r)$ và mô tả các phép quay giữ nguyên đa giác đều.</div>
+              <div class="card-note">💡 Kiến thức trọng tâm theo chương trình Toán 9 mới.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN 1 • GÓC NỘI TIẾP</span>
+          <h2>Góc nội tiếp: Định nghĩa, Định lý &amp; Hệ quả</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>1. Định nghĩa góc nội tiếp</h3>
+              </div>
+              <div class="card-body">Là góc có đỉnh nằm trên đường tròn và hai cạnh chứa hai dây cung của đường tròn đó. Cung nằm bên trong góc là cung bị chắn.</div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>2. Định lý số đo góc nội tiếp</h3>
+              </div>
+              <div class="card-body">Trong một đường tròn, số đo góc nội tiếp bằng nửa số đo cung bị chắn: $\widehat{ACB} = \frac{1}{2}\text{sđ}\widehat{AmB} = \frac{1}{2}\widehat{AOB}$ (với $\widehat{AOB} &lt; 180^\circ$).</div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>3. Các hệ quả cốt lõi</h3>
+              </div>
+              <div class="card-body">Các góc nội tiếp cùng chắn một cung (hoặc hai cung bằng nhau) thì bằng nhau. <strong>Góc nội tiếp chắn nửa đường tròn có số đo bằng $90^\circ$.</strong></div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>4. Hệ thức dây cung hay dùng</h3>
+              </div>
+              <div class="card-body">Trong $\triangle ABC$ nội tiếp $(O;R)$: $BC = 2R\sin\widehat{BAC}$. Nếu hai dây $AD, BC$ cắt nhau tại $I$ thì $\triangle IAB \sim \triangle ICD \Rightarrow IA \cdot ID = IB \cdot IC$.</div>
+              
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN 2 • ĐƯỜNG TRÒN CỦA TAM GIÁC</span>
+          <h2>Đường tròn Ngoại tiếp &amp; Đường tròn Nội tiếp tam giác</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Đường tròn ngoại tiếp $(O; R)$</h3>
+                <ul><li><strong>Định nghĩa:</strong> Đi qua $3$ đỉnh tam giác; tâm $O$ là giao điểm $3$ đường trung trực ($OA = OB = OC = R$).</li><li><strong>Tam giác vuông:</strong> Tâm $O$ là trung điểm cạnh huyền, bán kính $R = \frac{\text{cạnh huyền}}{2}$.</li><li><strong>Tam giác vuông cân</strong> cạnh góc vuông $a$: Cạnh huyền $a\sqrt{2}$ nên $R = \frac{a\sqrt{2}}{2}$.</li><li><strong>Tam giác đều</strong> cạnh $a$: Tâm $O$ trùng trọng tâm, bán kính $R = \frac{a\sqrt{3}}{3}$.</li></ul>
+              </div>
+              
+              <div class="col-box accent">
+                <h3>Đường tròn nội tiếp $(I; r)$</h3>
+                <ul><li><strong>Định nghĩa:</strong> Tiếp xúc với cả $3$ cạnh tam giác; tâm $I$ là giao điểm $3$ đường phân giác trong.</li><li><strong>Tính chất tiếp xúc:</strong> Tiếp xúc $AB, AC$ tại $H, K \Rightarrow IH \perp AB, IK \perp AC$, $AH = AK$ và $AI$ là phân giác $\widehat{BAC}$.</li><li><strong>Tam giác đều</strong> cạnh $a$: Tâm $I$ trùng tâm $O$, bán kính nội tiếp $r = \frac{a\sqrt{3}}{6}$.</li><li><strong>Tỉ số vàng trong tam giác đều:</strong> $\frac{r}{R} = \frac{1}{2}$ hay $R = 2r$.</li></ul>
+              </div>
+            
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN 3 • TỨ GIÁC NỘI TIẾP</span>
+          <h2>Tứ giác nội tiếp: Tính chất &amp; 4 Dấu hiệu nhận biết</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Định nghĩa &amp; Định lý thuận</h3>
+              </div>
+              <div class="card-body">Tứ giác có $4$ đỉnh nằm trên một đường tròn. Khi $ABCD$ nội tiếp thì $\widehat{A}+\widehat{C}=\widehat{B}+\widehat{D}=180^\circ$ và góc ngoài tại một đỉnh bằng góc trong ở đỉnh đối diện.</div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Cách 1 &amp; 2: Định lý đảo / Cách đều</h3>
+              </div>
+              <div class="card-body">Chứng minh tổng hai góc đối bằng $180^\circ$ (thường gặp nhất là $90^\circ + 90^\circ = 180^\circ$); hoặc chỉ ra điểm $O$ cách đều $4$ đỉnh: $OA = OB = OC = OD$ (trung điểm cạnh huyền chung của hai tam giác vuông).</div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Cách 3: Hai đỉnh kề cùng nhìn 1 cạnh</h3>
+              </div>
+              <div class="card-body">Chứng minh hai đỉnh kề nhau cùng nhìn cạnh đối diện dưới hai góc bằng nhau (và cùng nằm về một phía bờ chứa cạnh đó): $\widehat{ABD} = \widehat{ACD} = \alpha$ (hay gặp $\alpha = 90^\circ$).</div>
+              
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📘</span>
+                <h3>Cách 4: Góc ngoài bằng góc đối trong</h3>
+              </div>
+              <div class="card-body">Chứng minh góc ngoài tại một đỉnh của tứ giác bằng góc trong tại đỉnh đối diện. Rất hiệu quả khi khai thác góc kề bù với góc trong tam giác.</div>
+              
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN 4 • PHƯƠNG PHÁP GIẢI TOÁN TỔNG HỢP</span>
+          <h2>Chiến thuật khai thác Tứ giác nội tiếp &amp; Mô hình thi vào 10</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>1. Bắc cầu góc qua cung bị chắn</strong>
+                <div>Từ tứ giác nội tiếp $ABCD$, chuyển đổi nhanh sang cặp góc nội tiếp cùng chắn một cung ($\widehat{ABD} = \widehat{ACD}$) hoặc bù nhau để bắc cầu chứng minh góc bằng nhau, tia phân giác, đường thẳng vuông góc.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>2. Mô hình Trực tâm tam giác nhọn</strong>
+                <div>$\triangle ABC$ nhọn có $3$ đường cao $AI, BK, CL$ cắt nhau tại trực tâm $H$ tạo ngay $6$ tứ giác nội tiếp: $ALHK, BIHL, CIHK$ (hai góc $90^\circ$ đối diện) và $BLKC, ABIK, ACIL$ (hai góc $90^\circ$ cùng nhìn một cạnh). Trực tâm $H$ chính là tâm nội tiếp $\triangle IKL$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>3. Mô hình Hai tiếp tuyến cắt nhau</strong>
+                <div>Từ $A$ ngoài $(O)$ kẻ tiếp tuyến $AB, AC$ và cát tuyến $AED$ ($BD$ là đường kính): luôn có $ABOC$ nội tiếp đường tròn đường kính $AO$; $AO \perp BC$ tại $H$; đồng thời $AB^2 = AE \cdot AD = AH \cdot AO$.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>4. Suy ra tích đoạn thẳng &amp; thẳng hàng</strong>
+                <div>Dùng góc từ tứ giác nội tiếp để chứng minh $\triangle$ đồng dạng (g.g) suy ra tích đoạn thẳng. Chứng minh $3$ điểm thẳng hàng bằng tổng góc kề bằng $180^\circ$ hoặc cùng nằm trên một đường thẳng vuông góc.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN 5 • ĐA GIÁC ĐỀU &amp; PHÉP QUAY</span>
+          <h2>Công thức Đa giác đều &amp; Phép quay giữ nguyên hình</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">Định nghĩa đa giác đều $n$ cạnh</div>
+              <div class="formula-math">\text{Các cạnh bằng nhau và các góc bằng nhau}</div>
+              <div class="formula-cond">$n \ge 3$ (Tam giác đều, hình vuông, lục giác đều...)</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Tổng số đo các góc trong</div>
+              <div class="formula-math">S_n = (n - 2) \cdot 180^\circ</div>
+              <div class="formula-cond">Ví dụ: Lục giác đều ($n=6$) có tổng góc là $720^\circ$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Số đo mỗi góc trong</div>
+              <div class="formula-math">\alpha_n = \frac{(n - 2) \cdot 180^\circ}{n}</div>
+              <div class="formula-cond">Ngũ giác $108^\circ$, Lục giác $120^\circ$, Bát giác $135^\circ$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Đường tròn của đa giác đều</div>
+              <div class="formula-math">1\text{ đường tròn ngoại tiếp và } 1\text{ nội tiếp đồng tâm } O</div>
+              <div class="formula-cond">Nếu $n$ chẵn thì $O$ là tâm đối xứng của đa giác đều</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Liên hệ cạnh $a$ và bán kính nội tiếp $r$</div>
+              <div class="formula-math">a = 2r \cdot \tan\frac{180^\circ}{n}</div>
+              <div class="formula-cond">Tính cạnh đa giác đều ngoại tiếp đường tròn $(O; r)$</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">Phép quay giữ nguyên đa giác đều</div>
+              <div class="formula-math">Q_{\left(O,\; k \cdot \frac{360^\circ}{n}\right)} \quad (k = 1, 2, \dots, n)</div>
+              <div class="formula-cond">Thuận/ngược chiều; trên $Oxy$ quay thuận $90^\circ$: $(x;y) \mapsto (y;-x)$</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 1</span>
+          <h2>Ví dụ 1: Mô hình Trực tâm tam giác nhọn (Kinh điển)</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho $\triangle ABC$ nhọn có các đường cao $AI, BK, CL$ cắt nhau tại trực tâm $H$. Chứng minh rằng:<br>a) Tứ giác $ALHK$ và tứ giác $BLKC$ là các tứ giác nội tiếp.<br>b) $\widehat{LBH} = \widehat{LIH} = \widehat{HIK} = \widehat{HCK}$ và $KB$ là tia phân giác của $\widehat{LKI}$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> a) Ta có $CL \perp AB \Rightarrow \widehat{ALH} = 90^\circ$ và $BK \perp AC \Rightarrow \widehat{AKH} = 90^\circ$. Suy ra $\widehat{ALH} + \widehat{AKH} = 180^\circ$, nên tứ giác $ALHK$ nội tiếp (tổng hai góc đối bằng $180^\circ$).</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> Xét tứ giác $BLKC$ có hai đỉnh $L, K$ kề nhau cùng nhìn cạnh $BC$ dưới hai góc bằng nhau: $\widehat{BLC} = \widehat{BKC} = 90^\circ$. Vậy tứ giác $BLKC$ nội tiếp.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> b) Tương tự câu a), các tứ giác $BIHL$ và $CIHK$ nội tiếp nên $\widehat{LBH} = \widehat{LIH}$ (cùng chắn cung $LH$) và $\widehat{HIK} = \widehat{HCK}$ (cùng chắn cung $HK$).</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> Do $BLKC$ nội tiếp nên $\widehat{LBK} = \widehat{LCK}$ (cùng chắn cung $LK$), tức $\widehat{LBH} = \widehat{HCK}$. Vậy $\widehat{LBH} = \widehat{LIH} = \widehat{HIK} = \widehat{HCK}$.</div><div class="sol-step" id="ex-7-step-4"><strong>Bước 5:</strong> Tứ giác $ALHK$ nội tiếp $\Rightarrow \widehat{LKH} = \widehat{LAH}$; tứ giác $ACIL$ nội tiếp ($\widehat{ALC}=\widehat{AIC}=90^\circ$) $\Rightarrow \widehat{LAI} = \widehat{LCI}$; tứ giác $CIHK$ nội tiếp $\Rightarrow \widehat{HCI} = \widehat{HKI}$. Suy ra $\widehat{LKB} = \widehat{LKH} = \widehat{LAI} = \widehat{LCI} = \widehat{HCI} = \widehat{HKI} = \widehat{BKI}$. Vậy $KB$ là phân giác $\widehat{LKI}$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $ALHK, BLKC$ nội tiếp; $\widehat{LBH} = \widehat{LIH} = \widehat{HIK} = \widehat{HCK}$ và $KB$ là tia phân giác $\widehat{LKI}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 2</span>
+          <h2>Ví dụ 2: Hai tiếp tuyến cắt nhau &amp; Hệ thức lượng</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Từ điểm $A$ nằm ngoài $(O)$, kẻ hai tiếp tuyến $AB, AC$ ($B, C$ là tiếp điểm). Vẽ đường kính $BD$ của $(O)$, $AD$ cắt $(O)$ tại $E$ ($E \ne D$), $BC$ cắt $AO$ tại $H$. Chứng minh:<br>a) Tứ giác $ABOC$ nội tiếp.<br>b) $AB^2 = AE \cdot AD = AH \cdot AO$ và $\widehat{HDO} = \widehat{HBE}$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> a) Vì $AB, AC$ là tiếp tuyến của $(O)$ nên $\widehat{ABO} = \widehat{ACO} = 90^\circ \Rightarrow \widehat{ABO} + \widehat{ACO} = 180^\circ$. Vậy tứ giác $ABOC$ nội tiếp đường tròn đường kính $AO$.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> b) Ta có $AB = AC$ và $OB = OC$ nên $AO$ là trung trực của $BC \Rightarrow AO \perp BC$ tại $H$. Xét $\triangle ABO$ vuông tại $B$ đường cao $BH$, ta có $AB^2 = AH \cdot AO$.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> Góc $\widehat{BED}$ nội tiếp chắn nửa đường tròn đường kính $BD$ nên $\widehat{BED} = 90^\circ \Rightarrow BE \perp AD$. Trong $\triangle ABD$ vuông tại $B$ ($AB \perp BD$), đường cao $BE$ cho $AB^2 = AE \cdot AD$. Suy ra $AB^2 = AE \cdot AD = AH \cdot AO$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> Tương tự trong $\triangle ABO$ vuông tại $B$: $OB^2 = OH \cdot OA$. Mà $OB = OD$ nên $OD^2 = OH \cdot OA \Rightarrow \frac{OH}{OD} = \frac{OD}{OA}$. Kết hợp $\widehat{HOD}$ chung $\Rightarrow \triangle OHD \sim \triangle ODA$ (c.g.c) $\Rightarrow \widehat{HDO} = \widehat{OAD}$.</div><div class="sol-step" id="ex-8-step-4"><strong>Bước 5:</strong> Xét tứ giác $ABHE$ có hai đỉnh $H, E$ kề nhau cùng nhìn cạnh $AB$ dưới góc $\widehat{AHB} = \widehat{AEB} = 90^\circ$ nên $ABHE$ nội tiếp $\Rightarrow \widehat{HBE} = \widehat{HAE} = \widehat{OAD}$ (cùng chắn cung $HE$). Vậy $\widehat{HDO} = \widehat{HBE}$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> $ABOC$ nội tiếp; $AB^2 = AE \cdot AD = AH \cdot AO$ và $\widehat{HDO} = \widehat{HBE}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ MINH HỌA 3</span>
+          <h2>Ví dụ 3: Đa giác đều ngoại tiếp &amp; Phép quay trên $Oxy$</h2>
+        </div>
+        
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">a) Tính cạnh của một ngũ giác đều ngoại tiếp đường tròn đường kính $5\text{ cm}$ (làm tròn đến chữ số thập phân thứ nhất).<br>b) Trên mặt phẳng tọa độ $Oxy$, cho hình vuông $ABCD$ có $A(0;2), B(-2;0), C(0;-2), D(2;0)$. Phép quay thuận chiều $90^\circ$ tâm $O$ biến $A, B, C, D$ lần lượt thành $A&#x27;, B&#x27;, C&#x27;, D&#x27;$. Tính chu vi tứ giác $A&#x27;B&#x27;C&#x27;D&#x27;$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> a) Đường tròn nội tiếp ngũ giác đều có bán kính $r = \frac{5}{2} = 2{,}5\text{ cm}$. Gọi $O$ là tâm đường tròn, $AB$ là một cạnh ngũ giác tiếp xúc với $(O)$ tại $H$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> Vì ngũ giác đều có $5$ cạnh nên góc ở tâm $\widehat{AOB} = \frac{360^\circ}{5} = 72^\circ$. Đường cao $OH = r = 2{,}5\text{ cm}$ đồng thời là phân giác và trung tuyến của $\triangle OAB$ cân tại $O$, suy ra $\widehat{AOH} = 36^\circ$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> Trong $\triangle OHA$ vuông tại $H$: $HA = OH \cdot \tan 36^\circ = 2{,}5 \cdot \tan 36^\circ$. Do đó cạnh ngũ giác đều là $AB = 2HA = 5 \cdot \tan 36^\circ \approx 3{,}6\text{ cm}$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> b) Phép quay thuận chiều $90^\circ$ tâm $O$ biến $A(0;2) \mapsto A&#x27;(2;0)$, $B(-2;0) \mapsto B&#x27;(0;2)$, $C(0;-2) \mapsto C&#x27;(-2;0)$, $D(2;0) \mapsto D&#x27;(0;-2)$, tức biến hình vuông $ABCD$ thành chính nó.</div><div class="sol-step" id="ex-9-step-4"><strong>Bước 5:</strong> Cạnh hình vuông $A&#x27;B&#x27; = AB = \sqrt{(-2-0)^2 + (0-2)^2} = 2\sqrt{2}$. Vậy chu vi tứ giác $A&#x27;B&#x27;C&#x27;D&#x27;$ là $4 \cdot 2\sqrt{2} = 8\sqrt{2}$ (đvđd).</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> a) Cạnh ngũ giác đều $a \approx 3{,}6\text{ cm}$; b) $A&#x27;(2;0), B&#x27;(0;2), C&#x27;(-2;0), D&#x27;(0;-2)$ và chu vi $8\sqrt{2}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Những bẫy thường gặp khi đi thi vào 10</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Thấy $\widehat{AMB} = \widehat{ANB}$ là kết luận ngay tứ giác $AMBN$ nội tiếp mà không kiểm tra hai đỉnh $M, N$ có cùng phía bờ $AB$ hay không.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Hai đỉnh $M, N$ phải <strong>nằm cùng phía</strong> đối với đường thẳng chứa cạnh $AB$. Nếu nằm khác phía bờ $AB$ thì không kết luận được tứ giác nội tiếp theo dấu hiệu này.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Đọc tên đỉnh tứ giác lộn xộn hoặc cộng nhầm hai góc kề $\widehat{A} + \widehat{B} = 180^\circ$ để kết luận tứ giác nội tiếp.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn đọc tên bốn đỉnh theo đúng <strong>một vòng khép kín</strong> rồi mới xét cặp góc đối $(\widehat{A}, \widehat{C})$ hoặc $(\widehat{B}, \widehat{D})$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Ngộ nhận hình thoi hay hình chữ nhật là đa giác đều; hoặc nhầm công thức $R = \frac{a\sqrt{3}}{3}$ với $r = \frac{a\sqrt{3}}{6}$ của tam giác đều.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Đa giác đều phải <strong>vừa</strong> có các cạnh bằng nhau <strong>vừa</strong> có các góc bằng nhau. Tam giác đều cạnh $a$ có $R = \frac{a\sqrt{3}}{3} = 2r$ (ngoại tiếp gấp đôi nội tiếp).</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Nhầm lẫn giữa phép quay thuận chiều và ngược chiều tâm $O$, dẫn đến sai vị trí đỉnh ảnh hoặc sai dấu tọa độ trên mặt phẳng $Oxy$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Xác định rõ chiều kim đồng hồ (thuận) hay ngược chiều kim đồng hồ (ngược); kiểm tra nhanh quay thuận $90^\circ$ quanh $O$: $(x; y) \mapsto (y; -x)$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Kiểm tra nhanh kiến thức trọng tâm</h2>
+        </div>
+        
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Cho tam giác đều $ABC$ có cạnh bằng $4\sqrt{3}\text{ cm}$. Bán kính $r$ của đường tròn nội tiếp và tỉ số $\frac{r}{R}$ (với $R$ là bán kính đường tròn ngoại tiếp) lần lượt là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$r = 2\text{ cm};\; \frac{r}{R} = \frac{1}{2}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$r = 4\text{ cm};\; \frac{r}{R} = \frac{1}{2}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$r = 2\sqrt{3}\text{ cm};\; \frac{r}{R} = \frac{1}{3}$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$r = \sqrt{3}\text{ cm};\; \frac{r}{R} = 2$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Với tam giác đều cạnh $a = 4\sqrt{3}\text{ cm}$, ta có $r = \frac{a\sqrt{3}}{6} = \frac{4\sqrt{3}\cdot\sqrt{3}}{6} = 2\text{ cm}$ và $R = \frac{a\sqrt{3}}{3} = 4\text{ cm}$, nên $\frac{r}{R} = \frac{1}{2}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Cho tứ giác $ABCD$ nội tiếp đường tròn $(O)$, biết $\widehat{DAB} = 75^\circ$ và $\widehat{ABD} = 45^\circ$. Số đo góc $\widehat{BCD}$ và $\widehat{ACD}$ lần lượt là:</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,0,this)"><span class="qz-key">A</span><span>$105^\circ$ và $45^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,0,this)"><span class="qz-key">B</span><span>$105^\circ$ và $75^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,0,this)"><span class="qz-key">C</span><span>$75^\circ$ và $45^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,0,this)"><span class="qz-key">D</span><span>$135^\circ$ và $45^\circ$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Vì $ABCD$ nội tiếp nên $\widehat{BCD} = 180^\circ - \widehat{DAB} = 180^\circ - 75^\circ = 105^\circ$. Hai góc nội tiếp $\widehat{ACD}$ và $\widehat{ABD}$ cùng chắn cung $AD$ nên $\widehat{ACD} = \widehat{ABD} = 45^\circ$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Mỗi góc trong của bát giác đều ($8$ cạnh) bằng bao nhiêu, và có bao nhiêu phép quay thuận chiều tâm $O$ (góc quay $0^\circ &lt; \alpha \le 360^\circ$) biến một hình vuông tâm $O$ thành chính nó?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,0,this)"><span class="qz-key">A</span><span>$135^\circ$ và $4$ phép quay</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,0,this)"><span class="qz-key">B</span><span>$120^\circ$ và $4$ phép quay</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,0,this)"><span class="qz-key">C</span><span>$135^\circ$ và $2$ phép quay</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,0,this)"><span class="qz-key">D</span><span>$108^\circ$ và $8$ phép quay</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Mỗi góc trong của bát giác đều ($n=8$) bằng $\frac{(8-2)\cdot 180^\circ}{8} = 135^\circ$. Hình vuông có $4$ đỉnh cách đều nhau $90^\circ$ quanh tâm $O$ nên có $4$ phép quay thuận chiều ($90^\circ, 180^\circ, 270^\circ, 360^\circ$) giữ nguyên hình.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          
+          <h2>Tổng kết chuyên đề Hình học Đường tròn &amp; Đa giác đều</h2>
+        </div>
+        
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Góc nội tiếp:</strong> Bằng nửa số đo cung bị chắn; góc chắn nửa đường tròn bằng $90^\circ$; các góc cùng chắn một cung thì bằng nhau; $BC = 2R\sin\widehat{BAC}$.</li><li><strong>Đường tròn của tam giác:</strong> Tâm ngoại tiếp là giao $3$ đường trung trực, tâm nội tiếp là giao $3$ đường phân giác trong; tam giác đều cạnh $a$ có $R = \frac{a\sqrt{3}}{3} = 2r$.</li><li><strong>Tính chất Tứ giác nội tiếp:</strong> Tổng hai góc đối bằng $180^\circ$; góc ngoài tại một đỉnh bằng góc trong ở đỉnh đối diện.</li><li><strong>4 cách chứng minh Tứ giác nội tiếp:</strong> Tổng hai góc đối $= 180^\circ$; hai đỉnh kề cùng nhìn một cạnh dưới hai góc bằng nhau; $4$ đỉnh cách đều $1$ điểm; góc ngoài bằng góc đối trong.</li><li><strong>Mô hình kinh điển thi vào 10:</strong> Trực tâm tam giác nhọn ($6$ tứ giác nội tiếp) và hai tiếp tuyến cắt nhau ($ABOC$ nội tiếp, $AB^2 = AE \cdot AD = AH \cdot AO$).</li><li><strong>Đa giác đều &amp; Phép quay:</strong> Mỗi góc trong $\frac{(n-2)\cdot 180^\circ}{n}$; có đúng $1$ đường tròn ngoại tiếp và $1$ nội tiếp đồng tâm $O$; phép quay góc $k\cdot\frac{360^\circ}{n}$ giữ nguyên hình.</li></ul>
+          <div class="summary-cta">🎯 Nắm vững 4 dấu hiệu tứ giác nội tiếp và hai mô hình trực tâm – hai tiếp tuyến để làm chủ bài hình tổng hợp vào 10; ghi nhớ công thức $R, r$ cho tam giác đều và góc – phép quay của đa giác đều!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Đường tròn Ngoại/Nội tiếp, Tứ giác Nội tiếp &amp; Đa giác đều</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Mục tiêu trọng tâm của chuyên đề</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Góc nội tiếp: Định nghĩa, Định lý &amp; Hệ quả</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Đường tròn Ngoại tiếp &amp; Đường tròn Nội tiếp tam giác</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Tứ giác nội tiếp: Tính chất &amp; 4 Dấu hiệu nhận biết</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Chiến thuật khai thác Tứ giác nội tiếp &amp; Mô hình thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Công thức Đa giác đều &amp; Phép quay giữ nguyên hình</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Ví dụ 1: Mô hình Trực tâm tam giác nhọn (Kinh điển)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Ví dụ 2: Hai tiếp tuyến cắt nhau &amp; Hệ thức lượng</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Ví dụ 3: Đa giác đều ngoại tiếp &amp; Phép quay trên $Oxy$</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>Những bẫy thường gặp khi đi thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Kiểm tra nhanh kiến thức trọng tâm</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Tổng kết chuyên đề Hình học Đường tròn &amp; Đa giác đều</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch09_a_tu_giac_noi_tiep_da_giac';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

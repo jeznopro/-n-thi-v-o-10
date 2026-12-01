@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slide Đề cương Tổng ôn Cuối HK2 &amp; Chiến lược Giải đề Thi thử vào lớp 10</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600..700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-outer: #EFE9DC;
+      --bg-slide: #FFFCF5;
+      --bg-card: #F8F3EA;
+      --bg-card-2: #FFFFFF;
+      --text-main: #2A2824;
+      --text-muted: #655F56;
+      --primary: #2D4A3E;
+      --primary-soft: #E5EFEA;
+      --accent: #B85D3B;
+      --accent-soft: #FAEDE7;
+      --gold: #B78B28;
+      --gold-soft: #FAF4E1;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --success: #15803D;
+      --success-soft: #DCFCE7;
+      --border: #E0D7C6;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+    }
+    body.dark-board {
+      --bg-outer: #0F1714;
+      --bg-slide: #18231E;
+      --bg-card: #203029;
+      --bg-card-2: #1E2C26;
+      --text-main: #F3EFE6;
+      --text-muted: #B6C0BA;
+      --primary: #6EC49C;
+      --primary-soft: #1E3A2F;
+      --accent: #F0936E;
+      --accent-soft: #3B241D;
+      --gold: #F0C65A;
+      --gold-soft: #362E18;
+      --danger: #FCA5A5;
+      --danger-soft: #451B1B;
+      --success: #86EFAC;
+      --success-soft: #173A24;
+      --border: #30443B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-outer);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+    }
+    .progress-track {
+      position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.08); z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.25s ease;
+    }
+    .deck-topbar {
+      height: 46px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-slide);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+    }
+    .deck-brand {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ctrl-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .slide-counter {
+      font-size: 0.8rem; font-weight: 700; color: var(--text-muted); padding: 0 6px;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .slide-deck {
+      width: 100%;
+      height: 100%;
+      max-width: 1180px;
+      background: var(--bg-slide);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(30, 30, 20, 0.08);
+      position: relative;
+      overflow: hidden;
+    }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(16px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    /* COVER */
+    .slide-cover {
+      margin: auto;
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .cover-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .cover-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.55rem, 3.1vw, 2.45rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+    .cover-sub { font-size: clamp(0.95rem, 1.4vw, 1.12rem); color: var(--text-muted); max-width: 680px; }
+    .cover-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+    .cover-pill {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 0.82rem; font-weight: 600; color: var(--accent);
+    }
+    .start-btn {
+      margin-top: 8px; padding: 10px 22px; border-radius: 10px; border: none;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.96rem; cursor: pointer;
+    }
+    .start-btn:hover { opacity: 0.92; }
+
+    /* HEADER & BODY */
+    .slide-hdr {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .slide-kicker {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .slide-hdr h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+      color: var(--primary);
+      line-height: 1.25;
+    }
+    .slide-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 3px; }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    /* GRIDS & CARDS */
+    .card-grid { display: grid; gap: 12px; }
+    .card-grid.cols-1 { grid-template-columns: 1fr; }
+    .card-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .info-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-top { display: flex; align-items: center; gap: 8px; }
+    .card-icon { font-size: 1.2rem; }
+    .info-card h3 { font-size: 0.98rem; color: var(--primary); }
+    .card-body { font-size: 0.92rem; line-height: 1.55; }
+    .card-note {
+      margin-top: auto;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .formula-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 12px;
+      padding: 13px 16px;
+    }
+    .formula-name { font-weight: 800; color: var(--primary); font-size: 0.94rem; margin-bottom: 6px; }
+    .formula-math { font-size: 1.02rem; background: var(--bg-card-2); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; }
+    .formula-cond { font-size: 0.82rem; color: var(--accent); margin-top: 6px; font-weight: 600; }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .col-box {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .col-box.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .col-box h3 { font-size: 0.96rem; color: var(--primary); margin-bottom: 8px; }
+    .col-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 0.91rem; line-height: 1.5; }
+
+    .diagram-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slide-svg { width: 100%; max-height: 250px; height: auto; color: var(--text-main); }
+    .chart-box {
+      background: var(--bg-card-2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 230px;
+      position: relative;
+    }
+
+    /* STEPS */
+    .steps-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-row {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px;
+    }
+    .step-badge {
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px; flex-shrink: 0; margin-top: 2px;
+    }
+    .step-content { font-size: 0.92rem; line-height: 1.5; }
+
+    /* WORKED EXAMPLE REVEAL */
+    .ex-layout { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 12px; margin-bottom: 10px; }
+    .ex-layout.single { grid-template-columns: 1fr; }
+    .problem-box {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 12px; padding: 12px 15px;
+    }
+    .problem-tag { font-size: 0.78rem; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 4px; }
+    .problem-text { font-size: 0.95rem; line-height: 1.55; }
+    .reveal-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .reveal-btn {
+      padding: 6px 13px; border-radius: 8px; border: 1px solid var(--primary);
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .reveal-btn.sec { background: var(--bg-card); color: var(--text-main); border-color: var(--border); }
+    .solution-drawer { display: flex; flex-direction: column; gap: 7px; }
+    .sol-step {
+      display: none;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .sol-step.shown { display: block; }
+    .sol-final {
+      display: none;
+      background: var(--success-soft);
+      border: 1.5px solid var(--success);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.92rem;
+    }
+    .sol-final.shown { display: block; }
+
+    /* PITFALLS */
+    .pitfalls-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .pitfall-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pit-bad { background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+    .pit-good { background: var(--success-soft); border: 1px solid var(--success); border-radius: 10px; padding: 10px 13px; font-size: 0.89rem; }
+
+    /* QUIZ */
+    .qz-list { display: flex; flex-direction: column; gap: 10px; }
+    .qz-card { background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .qz-stem { font-size: 0.92rem; margin-bottom: 8px; }
+    .qz-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .qz-opt {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 8px; border: 1.5px solid var(--border); background: var(--bg-card-2);
+      color: var(--text-main); cursor: pointer; text-align: left; font-size: 0.87rem;
+    }
+    .qz-opt:hover { border-color: var(--primary); }
+    .qz-opt.right { background: var(--success-soft); border-color: var(--success); font-weight: 700; }
+    .qz-opt.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .qz-key {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.76rem; flex-shrink: 0;
+    }
+    .qz-exp { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: var(--gold-soft); font-size: 0.84rem; }
+
+    /* SUMMARY */
+    .summary-card {
+      background: var(--bg-card); border: 1.5px solid var(--primary); border-radius: 14px; padding: 18px 22px;
+    }
+    .summary-card h3 { color: var(--primary); margin-bottom: 10px; }
+    .summary-card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 0.94rem; }
+    .summary-cta {
+      margin-top: 14px; padding: 10px 14px; border-radius: 10px;
+      background: var(--primary-soft); border: 1px solid var(--primary); font-weight: 700; font-size: 0.9rem;
+    }
+
+    /* OVERVIEW MODAL */
+    .overview-modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 500;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .overview-modal.open { display: flex; }
+    .overview-box {
+      background: var(--bg-slide); border: 1.5px solid var(--border); border-radius: 14px;
+      max-width: 820px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 18px;
+    }
+    .overview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .ov-item {
+      border: 1.5px solid var(--border); background: var(--bg-card); border-radius: 10px; padding: 10px;
+      cursor: pointer; text-align: left; color: var(--text-main); font-size: 0.83rem;
+    }
+    .ov-item.current { border-color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+
+    @media (max-width: 780px) {
+      .slide { padding: 14px 16px; }
+      .card-grid.cols-2, .card-grid.cols-3, .two-col-grid, .ex-layout, .pitfall-row, .qz-opts {
+        grid-template-columns: 1fr;
+      }
+      .hide-sm { display: none; }
+    }
+
+    @media print {
+      html, body, .stage-wrap, .slide-deck, .slide, .slide-body {
+        height: auto !important; overflow: visible !important; position: static !important;
+      }
+      .deck-topbar, .progress-track, .reveal-bar, .start-btn { display: none !important; }
+      .slide {
+        opacity: 1 !important; visibility: visible !important; transform: none !important;
+        page-break-after: always; border: 1px solid #cbd5e1; margin-bottom: 16px;
+      }
+      .sol-step, .sol-final, .qz-exp { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+  <header class="deck-topbar">
+    <div class="deck-brand">📚 Slide Đề cương Tổng ôn Cuối HK2 &amp; Chiến lược Giải đề Thi thử vào lớp 10</div>
+    <div class="deck-controls">
+      <button type="button" class="ctrl-btn" onclick="prevSlide()" title="Slide trước (←)">◀</button>
+      <span class="slide-counter" id="slide-counter">1 / 13</span>
+      <button type="button" class="ctrl-btn" onclick="nextSlide()" title="Slide tiếp (→)">▶</button>
+      <button type="button" class="ctrl-btn" onclick="toggleOverview()" title="Mục lục Slide">☰ <span class="hide-sm">Mục lục</span></button>
+      <button type="button" class="ctrl-btn" id="btn-theme" onclick="toggleBoardTheme()" title="Chế độ Bảng đen">🌙</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="toggleFullscreen()" title="Toàn màn hình">⛶</button>
+      <button type="button" class="ctrl-btn hide-sm" onclick="window.print()" title="In / Lưu PDF">🖨️</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <div class="slide-deck" id="slide-deck">
+      <section class="slide active" data-idx="0">
+        <div class="slide-cover">
+          <div class="cover-badge">CHƯƠNG 14 • ÔN TẬP KIỂM TRA CUỐI HK2 &amp; TUYỂN SINH VÀO 10</div>
+          <h1 class="cover-title">Đề cương Tổng ôn Cuối HK2 &amp; Chiến lược Giải đề Thi thử vào lớp 10</h1>
+          <p class="cover-sub">Hệ thống hóa trọn vẹn Đại số, Thống kê – Xác suất, Hình học phẳng &amp; Hình khối thực tiễn cùng lộ trình chinh phục đề thi vào 10.</p>
+          <div class="cover-pills"><span class="cover-pill">Hàm số y = ax² &amp; Viète</span><span class="cover-pill">Thống kê &amp; Xác suất</span><span class="cover-pill">Rút gọn căn &amp; Toán thực tế</span><span class="cover-pill">Tứ giác nội tiếp &amp; Hình khối</span><span class="cover-pill">Chiến lược 120 phút</span></div>
+          <button type="button" class="start-btn" onclick="nextSlide()">Bắt đầu bài học →</button>
+        </div>
+        </section>
+<section class="slide" data-idx="1">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">MỤC TIÊU BÀI HỌC</span>
+          <h2>Làm chủ kiến thức HK2 &amp; Bứt phá điểm thi vào 10</h2>
+        </div>
+        <p class="slide-sub">Nắm chắc lý thuyết nền tảng, thành thạo các dạng toán trọng tâm và nhận diện bẫy thường gặp.</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📐</span>
+                <h3>Hàm số &amp; Phương trình bậc hai</h3>
+              </div>
+              <div class="card-body">Vẽ thành thạo Parabol $(P): y = ax^2$, dùng công thức nghiệm ($\Delta, \Delta&#x27;$) và vận dụng linh hoạt định lí Viète chứa tham số.</div>
+              <div class="card-note">💡 Chiếm 2,0 – 2,5 điểm trong đề thi tuyển sinh</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📊</span>
+                <h3>Thống kê &amp; Xác suất</h3>
+              </div>
+              <div class="card-body">Lập và đọc bảng tần số, tần số tương đối (kể cả ghép nhóm), vẽ biểu đồ cột/quạt tròn và tính xác suất biến cố.</div>
+              <div class="card-note">💡 Câu ăn điểm chắc chắn theo chương trình mới</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🧩</span>
+                <h3>Rút gọn căn &amp; Toán thực tế</h3>
+              </div>
+              <div class="card-body">Thành thạo rút gọn, tìm $x$ nguyên, GTLN/GTNN; lập PT/HPT và tính diện tích, thể tích hình trụ, nón, cầu.</div>
+              <div class="card-note">💡 Luôn chú ý điều kiện xác định và đơn vị đo</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🏆</span>
+                <h3>Chiến lược làm đề 120 phút</h3>
+              </div>
+              <div class="card-body">Phân bổ thời gian hợp lí qua 4 đề thi thử chuẩn cấu trúc, trình bày chặt chẽ và kiểm tra chéo bằng máy tính Casio.</div>
+              <div class="card-note">💡 Mục tiêu: Tối ưu điểm số an toàn, tránh mất điểm oan</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="2">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN I • ĐẠI SỐ (ĐỀ CƯƠNG HK2)</span>
+          <h2>Hàm số y = ax² (a ≠ 0) &amp; Tương giao với đường thẳng</h2>
+        </div>
+        <p class="slide-sub">Nắm vững chiều biến thiên theo dấu hệ số $a$, cách lập bảng giá trị đối xứng và phương trình hoành độ giao điểm.</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Tính chất, Đồ thị Parabol (P) &amp; Tương giao</h3>
+                <ul><li><strong>Tập xác định:</strong> $x \in \mathbb{R}$. Đồ thị là đường cong Parabol $(P)$ đi qua gốc tọa độ $O(0; 0)$, nhận trục tung $Oy$ làm trục đối xứng.</li><li><strong>Khi $a &gt; 0$:</strong> Hàm số nghịch biến khi $x &lt; 0$, đồng biến khi $x &gt; 0$; đồ thị nằm phía trên trục hoành, đạt $y_{\min} = 0$ tại $x = 0$.</li><li><strong>Khi $a &lt; 0$:</strong> Hàm số đồng biến khi $x &lt; 0$, nghịch biến khi $x &gt; 0$; đồ thị nằm phía dưới trục hoành, đạt $y_{\max} = 0$ tại $x = 0$.</li><li><strong>Cách vẽ nhanh:</strong> Lập bảng $5$ giá trị đối xứng qua $x = 0$ (ví dụ $x \in \{-2; -1; 0; 1; 2\}$), chấm tọa độ và nối bằng đường cong trơn.</li><li><strong>Tương giao $(P)$ và $(d): y = mx + n$:</strong> Xét phương trình hoành độ giao điểm $ax^2 - mx - n = 0$; số nghiệm chính là số giao điểm của $(d)$ và $(P)$.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 300 220" class="slide-svg" role="img" aria-label="Đồ thị Parabol và đường thẳng">
+        <line x1="30" y1="175" x2="275" y2="175" stroke="currentColor" stroke-width="1.5"/>
+        <line x1="150" y1="18" x2="150" y2="205" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M 65 25 Q 150 325 235 25" fill="none" stroke="#2D4A3E" stroke-width="2.8"/>
+        <line x1="55" y1="145" x2="255" y2="45" stroke="#B85D3B" stroke-width="2.3"/>
+        <circle cx="94" cy="126" r="4.5" fill="#C29B38" stroke="#fff" stroke-width="1.2"/>
+        <circle cx="207" cy="69" r="4.5" fill="#C29B38" stroke="#fff" stroke-width="1.2"/>
+        <text x="266" y="168" font-size="12" fill="currentColor">x</text>
+        <text x="157" y="25" font-size="12" fill="currentColor">y</text>
+        <text x="154" y="190" font-size="11" fill="currentColor">O</text>
+        <text x="80" y="118" font-size="12" font-weight="bold" fill="#B85D3B">A</text>
+        <text x="212" y="62" font-size="12" font-weight="bold" fill="#B85D3B">B</text>
+        <text x="228" y="34" font-size="11" font-weight="bold" fill="#2D4A3E">(P): y = ax²</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="3">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN I • ĐẠI SỐ (ĐỀ CƯƠNG HK2)</span>
+          <h2>Phương trình bậc hai &amp; Định lí Viète</h2>
+        </div>
+        <p class="slide-sub">Công thức nghiệm $\Delta$, công thức nghiệm thu gọn $\Delta&#x27;$ và các hệ thức Viète trọng tâm.</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="formula-card">
+              <div class="formula-name">1. Công thức nghiệm tổng quát</div>
+              <div class="formula-math">$$\Delta = b^2 - 4ac$$<br>$\Delta &gt; 0$: $x_{1,2} = \dfrac{-b \pm \sqrt{\Delta}}{2a}$; $\quad \Delta = 0$: $x_1 = x_2 = -\dfrac{b}{2a}$</div>
+              <div class="formula-cond">Phương trình $ax^2 + bx + c = 0$ ($a \ne 0$). Nếu $\Delta &lt; 0$: phương trình vô nghiệm.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">2. Công thức nghiệm thu gọn</div>
+              <div class="formula-math">$$\Delta&#x27; = (b&#x27;)^2 - ac$$<br>$\Delta&#x27; &gt; 0$: $x_{1,2} = \dfrac{-b&#x27; \pm \sqrt{\Delta&#x27;}}{a}$; $\quad \Delta&#x27; = 0$: $x_1 = x_2 = -\dfrac{b&#x27;}{a}$</div>
+              <div class="formula-cond">Áp dụng khi $b$ chẵn với $b&#x27; = \dfrac{b}{2}$. Nhẩm nhanh: $a + b + c = 0 \Rightarrow x_1 = 1, x_2 = \dfrac{c}{a}$.</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">3. Hệ thức Viète thuận</div>
+              <div class="formula-math">$$S = x_1 + x_2 = -\frac{b}{a}, \qquad P = x_1 x_2 = \frac{c}{a}$$</div>
+              <div class="formula-cond">Điều kiện bắt buộc: Phương trình có nghiệm ($\Delta \ge 0$ hoặc $\Delta&#x27; \ge 0$).</div>
+            </div>
+            
+            <div class="formula-card">
+              <div class="formula-name">4. Tìm hai số &amp; Dấu của nghiệm</div>
+              <div class="formula-math">$$X^2 - SX + P = 0 \quad (S^2 - 4P \ge 0)$$<br>Trái dấu $\Leftrightarrow P &lt; 0$; cùng dương $\Leftrightarrow \Delta \ge 0,\; P &gt; 0,\; S &gt; 0$</div>
+              <div class="formula-cond">Biểu thức đối xứng hay dùng: $x_1^2 + x_2^2 = S^2 - 2P$; $|x_1 - x_2| = \sqrt{S^2 - 4P}$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="4">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN II • THỐNG KÊ &amp; XÁC SUẤT (ĐỀ CƯƠNG HK2)</span>
+          <h2>Tần số, Tần số tương đối, Biểu đồ &amp; Xác suất</h2>
+        </div>
+        <p class="slide-sub">Hệ thống công thức thống kê mô tả và mô hình xác suất đơn giản trong đề thi mới.</p>
+      </div>
+    <div class="slide-body"><div class="card-grid cols-2">
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📋</span>
+                <h3>Bảng tần số</h3>
+              </div>
+              <div class="card-body">Tần số $m_i$ là số lần xuất hiện của giá trị $x_i$ trong mẫu dữ liệu cỡ $n$. Tổng các tần số: $n = m_1 + m_2 + \dots + m_k$.</div>
+              <div class="card-note">💡 Luôn cộng kiểm tra $\sum m_i = n$ trước khi tính bước tiếp theo</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">📈</span>
+                <h3>Tần số tương đối &amp; Quạt tròn</h3>
+              </div>
+              <div class="card-body">Tần số tương đối: $f_i = \dfrac{m_i}{n} \cdot 100\%$ (tổng các $f_i$ bằng $100\%$). Góc ở tâm biểu đồ quạt tròn: $\alpha_i = 360^\circ \cdot f_i$.</div>
+              <div class="card-note">💡 Dạng biểu đồ thường gặp: biểu đồ cột và hình quạt tròn</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🗂️</span>
+                <h3>Bảng tần số ghép nhóm</h3>
+              </div>
+              <div class="card-body">Số liệu được chia thành các nửa khoảng $[a_i; a_{i+1})$ có độ dài $a_{i+1} - a_i$. Tần số $m_i$ là số giá trị thỏa $a_i \le x &lt; a_{i+1}$.</div>
+              <div class="card-note">💡 Tần số tương đối nhóm cũng tính theo $f_i = \dfrac{m_i}{n} \cdot 100\%$</div>
+            </div>
+            
+            <div class="info-card">
+              <div class="card-top">
+                <span class="card-icon">🎲</span>
+                <h3>Xác suất của biến cố</h3>
+              </div>
+              <div class="card-body">Với không gian mẫu $\Omega$ gồm các kết quả đồng khả năng, xác suất của biến cố $A$ là $P(A) = \dfrac{n(A)}{n(\Omega)}$ ($0 \le P(A) \le 1$).</div>
+              <div class="card-note">💡 Phải liệt kê đủ không gian mẫu $\Omega$ bằng bảng hoặc sơ đồ cây</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="5">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN III • HÌNH HỌC PHẲNG &amp; HÌNH KHỐI THỰC TIỄN</span>
+          <h2>Tứ giác nội tiếp &amp; Hình trụ – Hình nón – Hình cầu</h2>
+        </div>
+        <p class="slide-sub">Các dấu hiệu chứng minh tứ giác nội tiếp và trọn bộ công thức hình không gian thực tiễn.</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="two-col-grid">
+              <div class="col-box">
+                <h3>Dấu hiệu nội tiếp &amp; Công thức Hình khối</h3>
+                <ul><li><strong>4 dấu hiệu tứ giác $ABCD$ nội tiếp:</strong> (1) $\widehat{A} + \widehat{C} = 180^\circ$; (2) Hai đỉnh kề cùng nhìn $1$ cạnh dưới hai góc bằng nhau (đặc biệt $90^\circ$); (3) Góc ngoài bằng góc trong đỉnh đối; (4) $OA = OB = OC = OD$.</li><li><strong>Hình trụ</strong> (bán kính đáy $R$, cao $h$): $S_{xq} = 2\pi Rh$, $\;S_{tp} = 2\pi Rh + 2\pi R^2$, $\;V = \pi R^2 h$.</li><li><strong>Hình nón</strong> (bán kính $R$, cao $h$, đường sinh $l = \sqrt{R^2 + h^2}$): $S_{xq} = \pi Rl$, $\;V = \dfrac{1}{3}\pi R^2 h$.</li><li><strong>Hình cầu</strong> (bán kính $R$): $S = 4\pi R^2$, $\;V = \dfrac{4}{3}\pi R^3$. Lưu ý đổi đơn vị: $1\text{ m}^3 = 10^6\text{ cm}^3$ và khối lượng $m = D \cdot V$.</li></ul>
+              </div>
+              <div class="diagram-box">
+      <svg viewBox="0 0 340 190" class="slide-svg" role="img" aria-label="Hình trụ Hình nón Hình cầu">
+        <!-- Hình trụ -->
+        <ellipse cx="62" cy="48" rx="34" ry="11" fill="rgba(45,74,62,0.12)" stroke="#2D4A3E" stroke-width="2"/>
+        <line x1="28" y1="48" x2="28" y2="138" stroke="#2D4A3E" stroke-width="2"/>
+        <line x1="96" y1="48" x2="96" y2="138" stroke="#2D4A3E" stroke-width="2"/>
+        <path d="M28,138 A34,11 0 0,0 96,138" fill="none" stroke="#2D4A3E" stroke-width="2"/>
+        <path d="M28,138 A34,11 0 0,1 96,138" fill="none" stroke="#2D4A3E" stroke-dasharray="3 3"/>
+        <text x="42" y="170" font-size="12" font-weight="bold" fill="#2D4A3E">Hình trụ</text>
+        <!-- Hình nón -->
+        <polygon points="170,35 134,138 206,138" fill="rgba(184,93,59,0.1)" stroke="none"/>
+        <line x1="170" y1="35" x2="134" y2="138" stroke="#B85D3B" stroke-width="2"/>
+        <line x1="170" y1="35" x2="206" y2="138" stroke="#B85D3B" stroke-width="2"/>
+        <line x1="170" y1="35" x2="170" y2="138" stroke="#64748b" stroke-dasharray="4 3"/>
+        <path d="M134,138 A36,10 0 0,0 206,138" fill="none" stroke="#B85D3B" stroke-width="2"/>
+        <path d="M134,138 A36,10 0 0,1 206,138" fill="none" stroke="#B85D3B" stroke-dasharray="3 3"/>
+        <text x="148" y="170" font-size="12" font-weight="bold" fill="#B85D3B">Hình nón</text>
+        <!-- Hình cầu -->
+        <circle cx="282" cy="95" r="46" fill="rgba(194,155,56,0.12)" stroke="#C29B38" stroke-width="2"/>
+        <path d="M236,95 A46,13 0 0,0 328,95" fill="none" stroke="#C29B38" stroke-width="1.8"/>
+        <path d="M236,95 A46,13 0 0,1 328,95" fill="none" stroke="#C29B38" stroke-dasharray="3 3"/>
+        <text x="257" y="170" font-size="12" font-weight="bold" fill="#8C6D23">Hình cầu</text>
+      </svg>
+    </div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="6">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">PHẦN IV • CHIẾN LƯỢC GIẢI ĐỀ THI THỬ VÀO 10</span>
+          <h2>Chiến lược 5 bước chinh phục đề thi 120 phút</h2>
+        </div>
+        <p class="slide-sub">Tổng hợp lộ trình phân bổ thời gian và phương pháp giải từ bộ 4 đề thi thử vào lớp 10.</p>
+      </div>
+    <div class="slide-body"><div class="steps-list">
+            <div class="step-row">
+              <div class="step-badge">Bước 1</div>
+              <div class="step-content">
+                <strong>5 phút đầu: Đọc lướt – Khoanh vùng câu ăn điểm (Bài 1 &amp; Bài 2)</strong>
+                <div>Gạch chân ngay <strong>điều kiện xác định</strong> của biểu thức chứa căn ($x \ge 0$, mẫu $\ne 0$); làm chắc phần tính giá trị, rút gọn biểu thức và giải hệ phương trình (hoặc đặt ẩn phụ $a = \sqrt{x-1} \ge 0,\; b = \sqrt{y+1} \ge 0$).</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 2</div>
+              <div class="step-content">
+                <strong>20 phút tiếp theo: Bài toán phụ chứa căn &amp; Lập PT/HPT</strong>
+                <div>Với câu phụ $\sqrt{P} &lt; k$ phải kiểm tra $0 \le P &lt; k^2$; tìm GTLN/GTNN với $x \in \mathbb{Z}$ cần tách phần nguyên và xét dấu mẫu. Khi lập PT/HPT (năng suất, vận tải), lập bảng <strong>Dự kiến – Thực tế</strong> và kiểm tra điều kiện nguyên dương.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 3</div>
+              <div class="step-content">
+                <strong>25 phút giữa: Phương trình bậc hai, Viète &amp; Hình khối thực tiễn</strong>
+                <div>Luôn xét $\Delta$ (hoặc $\Delta&#x27;$) trước khi dùng Viète; chuyển điều kiện nghiệm (ví dụ trái dấu và $|x_{\text{âm}}| &gt; x_{\text{dương}} \Leftrightarrow P &lt; 0,\; S &lt; 0$). Ở bài hình khối, tách từng khối cơ bản và kiểm tra kỹ đơn vị.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 4</div>
+              <div class="step-content">
+                <strong>45 phút cho Hình học phẳng (Tứ giác nội tiếp &amp; Đường tròn)</strong>
+                <div>Vẽ hình to, rõ bằng compa và thước. Ăn chắc ý (a) chứng minh tứ giác nội tiếp và ý (b) chứng minh đẳng thức tích qua tam giác đồng dạng; dành thời gian phân tích ý (c) nâng cao.</div>
+              </div>
+            </div>
+            
+            <div class="step-row">
+              <div class="step-badge">Bước 5</div>
+              <div class="step-content">
+                <strong>15–20 phút cuối: Rà soát điều kiện, đơn vị &amp; Kiểm tra chéo Casio</strong>
+                <div>Thử lại biểu thức rút gọn bằng cách gán $x$ lẻ (như $x = 2{,}34$), bấm Casio kiểm tra nghiệm hệ và phương trình bậc hai, rà kết luận và đối chiếu ĐKXĐ ở mọi câu.</div>
+              </div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="7">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 1 • ĐỀ THI THỬ SỐ 3 (BÀI 1)</span>
+          <h2>Rút gọn biểu thức chứa căn &amp; Bất phương trình căn thức</h2>
+        </div>
+        <p class="slide-sub">Kỹ thuật đổi dấu mẫu thức và xử lí điều kiện không âm trước khi bình phương.</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho hai biểu thức $A = \dfrac{3\sqrt{x}-6}{x-2\sqrt{x}} + \dfrac{\sqrt{x}-3}{\sqrt{x}} - \dfrac{1}{2-\sqrt{x}}$ và $B = \dfrac{\sqrt{x}-2}{\sqrt{x}+9}$ với $x &gt; 0;\; x \ne 4$.<br>1) Rút gọn biểu thức $A$.<br>2) Cho $P = A \cdot B$. Tìm các số nguyên $x$ để $\sqrt{P} &lt; \dfrac{1}{3}$.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(7, 5)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(7, 5)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(7, 5)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-7">
+              <div class="sol-step" id="ex-7-step-0"><strong>Bước 1:</strong> <strong>Phân tích mẫu và đổi dấu:</strong> Ta có $x - 2\sqrt{x} = \sqrt{x}(\sqrt{x}-2)$ và $-\dfrac{1}{2-\sqrt{x}} = +\dfrac{1}{\sqrt{x}-2}$. Mẫu thức chung là $\sqrt{x}(\sqrt{x}-2)$.</div><div class="sol-step" id="ex-7-step-1"><strong>Bước 2:</strong> <strong>Quy đồng và rút gọn $A$:</strong> $A = \dfrac{3\sqrt{x}-6 + (\sqrt{x}-3)(\sqrt{x}-2) + \sqrt{x}}{\sqrt{x}(\sqrt{x}-2)} = \dfrac{x - \sqrt{x}}{\sqrt{x}(\sqrt{x}-2)} = \dfrac{\sqrt{x}(\sqrt{x}-1)}{\sqrt{x}(\sqrt{x}-2)} = \dfrac{\sqrt{x}-1}{\sqrt{x}-2}$.</div><div class="sol-step" id="ex-7-step-2"><strong>Bước 3:</strong> <strong>Tính $P = A \cdot B$:</strong> $P = \dfrac{\sqrt{x}-1}{\sqrt{x}-2} \cdot \dfrac{\sqrt{x}-2}{\sqrt{x}+9} = \dfrac{\sqrt{x}-1}{\sqrt{x}+9}$ (với $x &gt; 0;\; x \ne 4$).</div><div class="sol-step" id="ex-7-step-3"><strong>Bước 4:</strong> <strong>Giải $\sqrt{P} &lt; \dfrac{1}{3}$:</strong> Điều kiện có nghĩa và thỏa bất phương trình là $0 \le P &lt; \dfrac{1}{9}$.<br>• $P \ge 0 \Leftrightarrow \dfrac{\sqrt{x}-1}{\sqrt{x}+9} \ge 0 \Leftrightarrow \sqrt{x}-1 \ge 0$ (do $\sqrt{x}+9 &gt; 0$) $\Leftrightarrow x \ge 1$.<br>• $P &lt; \dfrac{1}{9} \Leftrightarrow \dfrac{\sqrt{x}-1}{\sqrt{x}+9} - \dfrac{1}{9} &lt; 0 \Leftrightarrow \dfrac{8\sqrt{x}-18}{9(\sqrt{x}+9)} &lt; 0 \Leftrightarrow \sqrt{x} &lt; \dfrac{9}{4} \Leftrightarrow x &lt; \dfrac{81}{16}$.</div><div class="sol-step" id="ex-7-step-4"><strong>Bước 5:</strong> <strong>Đối chiếu điều kiện:</strong> Kết hợp $1 \le x &lt; \dfrac{81}{16} = 5{,}0625$ với $x &gt; 0,\; x \ne 4$ và $x \in \mathbb{Z}$, ta được $x \in \{1; 2; 3; 5\}$.</div>
+              <div class="sol-final" id="ex-7-final">✅ <strong>Kết luận:</strong> $A = \dfrac{\sqrt{x}-1}{\sqrt{x}-2}$ với $x &gt; 0;\; x \ne 4$, và các số nguyên cần tìm là $x \in \{1; 2; 3; 5\}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="8">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 2 • ĐỀ THI THỬ SỐ 1 (BÀI 3)</span>
+          <h2>Phương trình bậc hai &amp; Định lí Viète chứa tham số</h2>
+        </div>
+        <p class="slide-sub">Chứng minh phương trình luôn có 2 nghiệm phân biệt và biến đổi điều kiện trị tuyệt đối.</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout single">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Cho phương trình $2x^2 + mx + m - 3 = 0$ ($m$ là tham số) $(1)$.<br>1) Giải phương trình khi $m = -1$.<br>2) Tìm giá trị của $m$ để phương trình $(1)$ có hai nghiệm trái dấu và nghiệm âm có giá trị tuyệt đối lớn hơn nghiệm dương.</div>
+              </div>
+              
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(8, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(8, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(8, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-8">
+              <div class="sol-step" id="ex-8-step-0"><strong>Bước 1:</strong> <strong>Câu 1 ($m = -1$):</strong> Thay $m = -1$ vào $(1)$ được $2x^2 - x - 4 = 0$. Ta có $\Delta = (-1)^2 - 4\cdot 2\cdot(-4) = 33 &gt; 0$, nên phương trình có hai nghiệm phân biệt $x_1 = \dfrac{1 - \sqrt{33}}{4}$ và $x_2 = \dfrac{1 + \sqrt{33}}{4}$.</div><div class="sol-step" id="ex-8-step-1"><strong>Bước 2:</strong> <strong>Câu 2 – Xét biệt thức $\Delta$:</strong> $\Delta = m^2 - 4\cdot 2(m-3) = m^2 - 8m + 24 = (m-4)^2 + 8 &gt; 0\;\forall m \in \mathbb{R}$. Vậy phương trình $(1)$ luôn có hai nghiệm phân biệt $x_1, x_2$ với mọi $m$.</div><div class="sol-step" id="ex-8-step-2"><strong>Bước 3:</strong> <strong>Áp dụng định lí Viète:</strong> Ta có $x_1 + x_2 = -\dfrac{m}{2}$ và $x_1 x_2 = \dfrac{m-3}{2}$.</div><div class="sol-step" id="ex-8-step-3"><strong>Bước 4:</strong> <strong>Chuyển điều kiện đề bài về $S$ và $P$:</strong> Giả sử $x_1 &lt; 0 &lt; x_2$. Để hai nghiệm trái dấu và $|x_1| &gt; |x_2|$ (tức $-x_1 &gt; x_2 \Leftrightarrow x_1 + x_2 &lt; 0$), ta phải có:<br>$\begin{cases} x_1 x_2 &lt; 0 \\ x_1 + x_2 &lt; 0 \end{cases} \Leftrightarrow \begin{cases} \dfrac{m-3}{2} &lt; 0 \\ -\dfrac{m}{2} &lt; 0 \end{cases} \Leftrightarrow \begin{cases} m &lt; 3 \\ m &gt; 0 \end{cases} \Leftrightarrow 0 &lt; m &lt; 3$.</div>
+              <div class="sol-final" id="ex-8-final">✅ <strong>Kết luận:</strong> Với $m = -1$: $S = \left\{\dfrac{1-\sqrt{33}}{4};\; \dfrac{1+\sqrt{33}}{4}\right\}$. Giá trị tham số cần tìm là $0 &lt; m &lt; 3$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="9">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">VÍ DỤ 3 • ĐỀ THI THỬ SỐ 3 (BÀI 2.2)</span>
+          <h2>Bài toán Hình khối thực tiễn (Hình trụ &amp; Nửa hình cầu)</h2>
+        </div>
+        <p class="slide-sub">Kỹ năng tách khối hình ghép và đổi đơn vị thể tích khi tính khối lượng.</p>
+      </div>
+    
+          <div class="slide-body">
+            <div class="ex-layout ">
+              <div class="problem-box">
+                <div class="problem-tag">📝 Đề bài</div>
+                <div class="problem-text">Một chi tiết máy gồm một hình trụ bán kính đáy $R = 1\text{ cm}$, chiều cao $h = 4\text{ cm}$ gắn liền với một nửa hình cầu bán kính $R = 1\text{ cm}$. Tính khối lượng sắt cần thiết để làm ra $1000$ chi tiết máy như vậy, biết khối lượng riêng của sắt là $D = 7800\text{ kg/m}^3$ (lấy $\pi \approx 3{,}14$, làm tròn kết quả đến chữ số thập phân thứ nhất).</div>
+              </div>
+              <div class="diagram-box small">
+      <svg viewBox="0 0 340 190" class="slide-svg" role="img" aria-label="Hình trụ Hình nón Hình cầu">
+        <!-- Hình trụ -->
+        <ellipse cx="62" cy="48" rx="34" ry="11" fill="rgba(45,74,62,0.12)" stroke="#2D4A3E" stroke-width="2"/>
+        <line x1="28" y1="48" x2="28" y2="138" stroke="#2D4A3E" stroke-width="2"/>
+        <line x1="96" y1="48" x2="96" y2="138" stroke="#2D4A3E" stroke-width="2"/>
+        <path d="M28,138 A34,11 0 0,0 96,138" fill="none" stroke="#2D4A3E" stroke-width="2"/>
+        <path d="M28,138 A34,11 0 0,1 96,138" fill="none" stroke="#2D4A3E" stroke-dasharray="3 3"/>
+        <text x="42" y="170" font-size="12" font-weight="bold" fill="#2D4A3E">Hình trụ</text>
+        <!-- Hình nón -->
+        <polygon points="170,35 134,138 206,138" fill="rgba(184,93,59,0.1)" stroke="none"/>
+        <line x1="170" y1="35" x2="134" y2="138" stroke="#B85D3B" stroke-width="2"/>
+        <line x1="170" y1="35" x2="206" y2="138" stroke="#B85D3B" stroke-width="2"/>
+        <line x1="170" y1="35" x2="170" y2="138" stroke="#64748b" stroke-dasharray="4 3"/>
+        <path d="M134,138 A36,10 0 0,0 206,138" fill="none" stroke="#B85D3B" stroke-width="2"/>
+        <path d="M134,138 A36,10 0 0,1 206,138" fill="none" stroke="#B85D3B" stroke-dasharray="3 3"/>
+        <text x="148" y="170" font-size="12" font-weight="bold" fill="#B85D3B">Hình nón</text>
+        <!-- Hình cầu -->
+        <circle cx="282" cy="95" r="46" fill="rgba(194,155,56,0.12)" stroke="#C29B38" stroke-width="2"/>
+        <path d="M236,95 A46,13 0 0,0 328,95" fill="none" stroke="#C29B38" stroke-width="1.8"/>
+        <path d="M236,95 A46,13 0 0,1 328,95" fill="none" stroke="#C29B38" stroke-dasharray="3 3"/>
+        <text x="257" y="170" font-size="12" font-weight="bold" fill="#8C6D23">Hình cầu</text>
+      </svg>
+    </div>
+            </div>
+            <div class="reveal-bar">
+              <button type="button" class="reveal-btn" onclick="revealNextStep(9, 4)">👁️ Hiện bước tiếp theo</button>
+              <button type="button" class="reveal-btn sec" onclick="revealAllSteps(9, 4)">⚡ Hiện toàn bộ lời giải</button>
+              <button type="button" class="reveal-btn sec" onclick="resetReveal(9, 4)">↺ Ẩn lại</button>
+            </div>
+            <div class="solution-drawer" id="sol-drawer-9">
+              <div class="sol-step" id="ex-9-step-0"><strong>Bước 1:</strong> <strong>Thể tích phần hình trụ:</strong> $V_1 = \pi R^2 h = \pi \cdot 1^2 \cdot 4 = 4\pi\;(\text{cm}^3)$.</div><div class="sol-step" id="ex-9-step-1"><strong>Bước 2:</strong> <strong>Thể tích phần nửa hình cầu:</strong> $V_2 = \dfrac{1}{2} \cdot \dfrac{4}{3}\pi R^3 = \dfrac{2}{3}\pi \cdot 1^3 = \dfrac{2}{3}\pi\;(\text{cm}^3)$.</div><div class="sol-step" id="ex-9-step-2"><strong>Bước 3:</strong> <strong>Thể tích $1$ chi tiết và $1000$ chi tiết:</strong> $V = V_1 + V_2 = 4\pi + \dfrac{2}{3}\pi = \dfrac{14}{3}\pi\;(\text{cm}^3)$. Do đó tổng thể tích $1000$ chi tiết là $V_{\text{tổng}} = 1000 \cdot \dfrac{14}{3}\pi = \dfrac{14000\pi}{3}\;(\text{cm}^3)$.</div><div class="sol-step" id="ex-9-step-3"><strong>Bước 4:</strong> <strong>Đổi đơn vị sang $\text{m}^3$ và tính khối lượng:</strong> $V_{\text{tổng}} = \dfrac{14000\pi}{3 \cdot 10^6} = \dfrac{7\pi}{1500}\;(\text{m}^3)$. Khối lượng sắt: $m = D \cdot V_{\text{tổng}} = 7800 \cdot \dfrac{7\pi}{1500} = 36{,}4\pi \approx 36{,}4 \cdot 3{,}14 \approx 114{,}3\;(\text{kg})$.</div>
+              <div class="sol-final" id="ex-9-final">✅ <strong>Kết luận:</strong> Khối lượng sắt cần thiết để sản xuất $1000$ chi tiết máy là khoảng $114{,}3\text{ kg}$.</div>
+            </div>
+          </div>
+        </section>
+<section class="slide" data-idx="10">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">BẪY THƯỜNG GẶP KHI ĐI THI VÀO 10</span>
+          <h2>4 lỗi sai kinh điển khiến học sinh mất điểm oan</h2>
+        </div>
+        <p class="slide-sub">Nhận diện sớm để bảo vệ trọn vẹn từng 0,25 điểm trong phòng thi.</p>
+      </div>
+    <div class="slide-body"><div class="pitfalls-wrap">
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Bình phương hai vế bất phương trình $\sqrt{P} &lt; k$ thành $P &lt; k^2$ mà quên điều kiện $P \ge 0$ (ví dụ Đề số 4 sẽ mất cận $x \ge 4$).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Luôn viết đủ điều kiện không âm trước khi bình phương: $\sqrt{P} &lt; k\;(k &gt; 0) \Leftrightarrow 0 \le P &lt; k^2$, sau đó kết hợp với ĐKXĐ ban đầu.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Áp dụng ngay Viète $x_1 + x_2 = -\dfrac{b}{a}$, $x_1 x_2 = \dfrac{c}{a}$ khi chưa kiểm tra $\Delta \ge 0$, hoặc đặt ẩn phụ $a = \sqrt{x-1} &gt; 0$ (thiếu dấu $=$).</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Bắt buộc tính $\Delta$ (hoặc $\Delta&#x27;$) và đặt điều kiện $\Delta \ge 0$ (hoặc $\Delta &gt; 0$) trước khi dùng Viète; ẩn phụ căn bậc hai luôn có điều kiện $\ge 0$.</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Tìm GTLN/GTNN của $P = 1 + \dfrac{3}{\sqrt{x}-1}$ ($x \in \mathbb{Z}$) bằng cách đánh giá trực tiếp $\sqrt{x} \ge 0 \Rightarrow \sqrt{x}-1 \ge -1$ làm sai chiều bất đẳng thức.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Phải tách trường hợp theo dấu mẫu $\sqrt{x}-1$: xét riêng $x = 0$ ($\sqrt{x}-1 &lt; 0 \Rightarrow P &lt; 1$) và $x \ge 2,\; x \ne 4$ ($\sqrt{x}-1 &gt; 0$).</div>
+            </div>
+            
+            <div class="pitfall-row">
+              <div class="pit-bad"><strong>❌ Dễ sai:</strong> Quên đổi đơn vị từ $\text{cm}^3$ sang $\text{m}^3$ (chia $10^3$ thay vì $10^6$), hoặc nhầm công thức thể tích hình nón thành $\pi R^2 h$.</div>
+              <div class="pit-good"><strong>✅ Chuẩn xác:</strong> Ghi nhớ $1\text{ m}^3 = 10^6\text{ cm}^3$ ($1\text{ dm}^3 = 1000\text{ cm}^3$); thể tích hình nón luôn có hệ số $\dfrac{1}{3}\pi R^2 h$, hình cầu có $\dfrac{4}{3}\pi R^3$.</div>
+            </div>
+            </div></div></section>
+<section class="slide" data-idx="11">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">KIỂM TRA NHANH TẠI LỚP</span>
+          <h2>Thử thách 3 câu trắc nghiệm tổng ôn</h2>
+        </div>
+        <p class="slide-sub">Chọn đáp án đúng nhất để rèn phản xạ né bẫy đề thi thử vào 10.</p>
+      </div>
+    <div class="slide-body"><div class="qz-list">
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 1:</strong> Cho phương trình $x^2 - 2(m-1)x + m^2 - 3 = 0$. Với giá trị nào của $m$ thì phương trình có hai nghiệm phân biệt?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,0,0,this)"><span class="qz-key">A</span><span>$m &lt; 2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,1,0,this)"><span class="qz-key">B</span><span>$m \le 2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,2,0,this)"><span class="qz-key">C</span><span>$m &gt; 2$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,0,3,0,this)"><span class="qz-key">D</span><span>$m &lt; 4$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-0" style="display:none;">💡 Tính biệt thức thu gọn $\Delta&#x27; = [-(m-1)]^2 - 1\cdot(m^2 - 3) = m^2 - 2m + 1 - m^2 + 3 = 4 - 2m$. Phương trình có hai nghiệm phân biệt khi $\Delta&#x27; &gt; 0 \Leftrightarrow 4 - 2m &gt; 0 \Leftrightarrow m &lt; 2$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 2:</strong> Cho biểu thức $P = \dfrac{\sqrt{x}-2}{\sqrt{x}+1}$ với $x \ge 0;\; x \ne 1$. Có bao nhiêu giá trị nguyên của $x$ để $\sqrt{P} &lt; \dfrac{1}{2}$?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,0,1,this)"><span class="qz-key">A</span><span>$4$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,1,1,this)"><span class="qz-key">B</span><span>$5$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,2,1,this)"><span class="qz-key">C</span><span>$8$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,1,3,1,this)"><span class="qz-key">D</span><span>$9$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-1" style="display:none;">💡 Ta có $\sqrt{P} &lt; \dfrac{1}{2} \Leftrightarrow 0 \le P &lt; \dfrac{1}{4}$. Giải $P \ge 0 \Leftrightarrow \sqrt{x}-2 \ge 0 \Leftrightarrow x \ge 4$; giải $P &lt; \dfrac{1}{4} \Leftrightarrow 4\sqrt{x}-8 &lt; \sqrt{x}+1 \Leftrightarrow \sqrt{x} &lt; 3 \Leftrightarrow x &lt; 9$. Vậy $4 \le x &lt; 9$, với $x \in \mathbb{Z}$ có $5$ giá trị: $x \in \{4; 5; 6; 7; 8\}$.</div>
+                </div>
+                
+                <div class="qz-card">
+                  <div class="qz-stem"><strong>Câu 3:</strong> Một mẫu dữ liệu gồm $40$ học sinh, trong đó có $10$ học sinh đạt loại Giỏi. Khi vẽ biểu đồ hình quạt tròn biểu diễn bảng tần số tương đối, hình quạt biểu diễn tỉ lệ học sinh Giỏi có góc ở tâm bằng bao nhiêu?</div>
+                  <div class="qz-opts"><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,0,2,this)"><span class="qz-key">A</span><span>$25^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,1,2,this)"><span class="qz-key">B</span><span>$72^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,2,2,this)"><span class="qz-key">C</span><span>$90^\circ$</span></button><button type="button" class="qz-opt" onclick="pickQuizOpt(11,2,3,2,this)"><span class="qz-key">D</span><span>$100^\circ$</span></button></div>
+                  <div class="qz-exp" id="qz-exp-11-2" style="display:none;">💡 Tần số tương đối của nhóm học sinh Giỏi là $f = \dfrac{10}{40} \cdot 100\% = 25\%$. Góc ở tâm tương ứng trên biểu đồ hình quạt tròn là $\alpha = 360^\circ \cdot 25\% = 90^\circ$.</div>
+                </div>
+                </div></div></section>
+<section class="slide" data-idx="12">
+      <div class="slide-hdr">
+        <div>
+          <span class="slide-kicker">TỔNG KẾT CHUYÊN ĐỀ</span>
+          <h2>Bản đồ kiến thức &amp; Lời dặn trước kì thi vào 10</h2>
+        </div>
+        <p class="slide-sub">6 trụ cột giúp học sinh tự tin bước vào phòng thi Cuối HK2 và Tuyển sinh lớp 10.</p>
+      </div>
+    
+      <div class="slide-body">
+        <div class="summary-card">
+          <h3>📌 Tổng kết kiến thức trọng tâm</h3>
+          <ul><li><strong>Hàm số &amp; Parabol $(P): y = ax^2$ ($a \ne 0$):</strong> Nắm chắc chiều biến thiên theo dấu $a$, lập bảng $5$ điểm đối xứng qua $O(0;0)$ và giải phương trình hoành độ giao điểm với $(d)$.</li><li><strong>Phương trình bậc hai &amp; Viète:</strong> Tính chính xác $\Delta$ hoặc $\Delta&#x27;$; luôn đặt điều kiện $\Delta \ge 0$ trước khi dùng $x_1 + x_2 = -\dfrac{b}{a},\; x_1 x_2 = \dfrac{c}{a}$.</li><li><strong>Thống kê &amp; Xác suất:</strong> Thành thạo tần số $m_i$, tần số tương đối $f_i = \dfrac{m_i}{n}\cdot 100\%$, bảng ghép nhóm, góc quạt tròn $\alpha_i = 360^\circ\cdot f_i$ và $P(A) = \dfrac{n(A)}{n(\Omega)}$.</li><li><strong>Rút gọn căn &amp; Toán thực tế:</strong> Giữ chặt ĐKXĐ, điều kiện $0 \le P &lt; k^2$ khi giải $\sqrt{P} &lt; k$, tách phần nguyên khi tìm cực trị trên $\mathbb{Z}$ và lập bảng khi giải toán lập PT/HPT.</li><li><strong>Hình học phẳng &amp; Hình khối:</strong> Nắm $4$ dấu hiệu tứ giác nội tiếp, hệ thức tam giác đồng dạng và bộ công thức hình trụ, nón, cầu kèm đổi đơn vị $\text{cm}^3 \to \text{m}^3$.</li><li><strong>Kỉ luật làm đề 120 phút:</strong> Làm chắc câu cơ bản trước (Bài 1, 2, 3, ý a–b hình), trình bày từng bước mạch lạc và dành $15$ phút cuối kiểm tra chéo bằng Casio.</li></ul>
+          <div class="summary-cta">🎯 Chắc điều kiện – Đúng công thức – Rõ từng bước – Kiểm tra chéo: Chìa khóa bứt phá điểm 9+ trong kì thi vào lớp 10!</div>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+
+  <div class="overview-modal" id="overview-modal" onclick="if(event.target===this) toggleOverview()">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>📑 Mục lục 13 Slides</strong>
+        <button type="button" class="ctrl-btn" onclick="toggleOverview()">✕</button>
+      </div>
+      <div class="overview-grid" id="overview-grid"><button type="button" class="ov-item" onclick="showSlide(0); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 1</div><div>Đề cương Tổng ôn Cuối HK2 &amp; Chiến lược Giải đề Thi thử vào lớp 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(1); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 2</div><div>Làm chủ kiến thức HK2 &amp; Bứt phá điểm thi vào 10</div></button>
+<button type="button" class="ov-item" onclick="showSlide(2); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 3</div><div>Hàm số y = ax² (a ≠ 0) &amp; Tương giao với đường thẳng</div></button>
+<button type="button" class="ov-item" onclick="showSlide(3); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 4</div><div>Phương trình bậc hai &amp; Định lí Viète</div></button>
+<button type="button" class="ov-item" onclick="showSlide(4); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 5</div><div>Tần số, Tần số tương đối, Biểu đồ &amp; Xác suất</div></button>
+<button type="button" class="ov-item" onclick="showSlide(5); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 6</div><div>Tứ giác nội tiếp &amp; Hình trụ – Hình nón – Hình cầu</div></button>
+<button type="button" class="ov-item" onclick="showSlide(6); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 7</div><div>Chiến lược 5 bước chinh phục đề thi 120 phút</div></button>
+<button type="button" class="ov-item" onclick="showSlide(7); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 8</div><div>Rút gọn biểu thức chứa căn &amp; Bất phương trình căn thức</div></button>
+<button type="button" class="ov-item" onclick="showSlide(8); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 9</div><div>Phương trình bậc hai &amp; Định lí Viète chứa tham số</div></button>
+<button type="button" class="ov-item" onclick="showSlide(9); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 10</div><div>Bài toán Hình khối thực tiễn (Hình trụ &amp; Nửa hình cầu)</div></button>
+<button type="button" class="ov-item" onclick="showSlide(10); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 11</div><div>4 lỗi sai kinh điển khiến học sinh mất điểm oan</div></button>
+<button type="button" class="ov-item" onclick="showSlide(11); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 12</div><div>Thử thách 3 câu trắc nghiệm tổng ôn</div></button>
+<button type="button" class="ov-item" onclick="showSlide(12); toggleOverview();"><div style="font-size:0.72rem; color:var(--accent); font-weight:800;">Slide 13</div><div>Bản đồ kiến thức &amp; Lời dặn trước kì thi vào 10</div></button></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let curIdx = 0;
+    const storeKey = 'slide_pos_ch14_on_tap_cuoi_hk2_vao_10';
+    const renderedCharts = new Set();
+
+    function showSlide(idx) {
+      if (!slides.length) return;
+      curIdx = Math.max(0, Math.min(idx, slides.length - 1));
+      slides.forEach((s, i) => s.classList.toggle('active', i === curIdx));
+      document.getElementById('slide-counter').textContent = (curIdx + 1) + ' / ' + slides.length;
+      document.getElementById('progress-fill').style.width = (((curIdx + 1) / slides.length) * 100) + '%';
+      document.querySelectorAll('.ov-item').forEach((b, i) => b.classList.toggle('current', i === curIdx));
+      try { sessionStorage.setItem(storeKey, String(curIdx)); } catch (e) {}
+      initChartsInSlide(slides[curIdx]);
+    }
+
+    function nextSlide() { showSlide(curIdx + 1); }
+    function prevSlide() { showSlide(curIdx - 1); }
+
+    function toggleOverview() {
+      document.getElementById('overview-modal').classList.toggle('open');
+    }
+
+    function toggleBoardTheme() {
+      const on = document.body.classList.toggle('dark-board');
+      document.getElementById('btn-theme').textContent = on ? '☀️' : '🌙';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    function revealNextStep(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el && !el.classList.contains('shown')) {
+          el.classList.add('shown');
+          return;
+        }
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function revealAllSteps(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.add('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.add('shown');
+    }
+
+    function resetReveal(slIdx, total) {
+      for (let i = 0; i < total; i++) {
+        const el = document.getElementById('ex-' + slIdx + '-step-' + i);
+        if (el) el.classList.remove('shown');
+      }
+      const fin = document.getElementById('ex-' + slIdx + '-final');
+      if (fin) fin.classList.remove('shown');
+    }
+
+    function pickQuizOpt(slIdx, qi, oi, corIdx, btn) {
+      const card = btn.closest('.qz-card');
+      if (!card) return;
+      card.querySelectorAll('.qz-opt').forEach((b, idx) => {
+        b.classList.remove('right', 'wrong');
+        if (idx === corIdx) b.classList.add('right');
+        else if (idx === oi) b.classList.add('wrong');
+      });
+      const exp = document.getElementById('qz-exp-' + slIdx + '-' + qi);
+      if (exp) exp.style.display = 'block';
+    }
+
+    function initChartsInSlide(slideEl) {
+      if (!slideEl || typeof Chart === 'undefined') return;
+      slideEl.querySelectorAll('canvas[data-chart]').forEach(canvas => {
+        if (renderedCharts.has(canvas.id)) return;
+        renderedCharts.add(canvas.id);
+        try {
+          const cfg = JSON.parse(canvas.getAttribute('data-chart'));
+          new Chart(canvas.getContext('2d'), cfg);
+        } catch (e) {}
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(slides.length - 1); }
+    });
+
+    let touchStartX = 0;
+    document.getElementById('slide-deck').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, {passive:true});
+    document.getElementById('slide-deck').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (dx < -45) nextSlide();
+      else if (dx > 45) prevSlide();
+    }, {passive:true});
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false
+        });
+      }
+      let startAt = 0;
+      try { startAt = parseInt(sessionStorage.getItem(storeKey) || '0', 10) || 0; } catch (e) {}
+      showSlide(startAt);
+    });
+  </script>
+</body>
+</html>

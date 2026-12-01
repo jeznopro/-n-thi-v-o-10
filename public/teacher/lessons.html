@@ -1264,7 +1264,7 @@
       const docSection = document.getElementById('view-doc-section');
       const docIframe = document.getElementById('view-doc-iframe');
       const docBtn = document.getElementById('view-doc-btn');
-      if (lesson.document_url && lesson.document_url.trim() && !lesson.html_content) {
+      if (lesson.document_url && lesson.document_url.trim() && !(lesson.html_content || lesson.html_filename)) {
         docIframe.src = getEmbedUrl(lesson.document_url);
         docBtn.href = lesson.document_url;
         docSection.style.display = 'block';
