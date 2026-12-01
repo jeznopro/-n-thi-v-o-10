@@ -23,7 +23,7 @@ function setupAiNavButton() {
 const PROVIDER_METADATA = {
   groq: {
     name: 'Groq Cloud (Khuyên Dùng - Miễn Phí 100%, Siêu Nhanh)',
-    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'llama-3.1-8b-instant', 'llama-3.3-70b-versatile'],
+    models: ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
     link: 'https://console.groq.com/keys',
     linkText: '🔑 Lấy key miễn phí tại Groq Console (30 giây, không chặn VN)',
     help: 'Groq hoàn toàn MIỄN PHÍ, tốc độ xử lý siêu nhanh (~300 từ/giây), mô hình GPT OSS 120B & Qwen giải toán cực tốt và KHÔNG bị chặn IP tại Việt Nam.',

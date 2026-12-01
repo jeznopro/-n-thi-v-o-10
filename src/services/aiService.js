@@ -60,8 +60,11 @@ function getAiConfig() {
     // Tương thích ngược với key cũ gemini_api_key nếu có
     const legacyKeyRow = db.prepare("SELECT value FROM system_settings WHERE key = 'gemini_api_key'").get();
 
-    let provider = providerRow?.value?.trim() || (process.env.AI_PROVIDER || 'offline');
+    let provider = providerRow?.value?.trim() || (process.env.AI_PROVIDER || '');
     let apiKey = keyRow?.value?.trim() || legacyKeyRow?.value?.trim() || process.env.AI_API_KEY || process.env.GEMINI_API_KEY || '';
+    if (!provider) {
+      provider = apiKey.startsWith('gsk_') ? PROVIDERS.GROQ : PROVIDERS.OFFLINE;
+    }
     let model = modelRow?.value?.trim() || process.env.AI_MODEL || '';
     let baseUrl = urlRow?.value?.trim() || process.env.AI_BASE_URL || '';
     let tutorPersona = personaRow?.value?.trim() || '';
