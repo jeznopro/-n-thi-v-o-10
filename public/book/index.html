@@ -960,6 +960,149 @@
       border-radius: 14px;
     }
 
+    /* SUBMISSION & ANSWER CHECK STYLES */
+    .q-pill.pill-correct { background: var(--success) !important; color: #fff !important; border-color: var(--success) !important; }
+    .q-pill.pill-wrong { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+
+    .mcq-option.correct-ans {
+      border-color: var(--success) !important;
+      background: var(--success-light) !important;
+      box-shadow: 0 0 0 1px var(--success);
+    }
+    .mcq-option.wrong-ans {
+      border-color: var(--danger) !important;
+      background: var(--danger-light) !important;
+      box-shadow: 0 0 0 1px var(--danger);
+    }
+    .tf-cell-ok { background: var(--success-light); color: var(--success); font-weight: 700; }
+    .tf-cell-bad { background: var(--danger-light); color: var(--danger); font-weight: 700; }
+    .fill-input.input-correct { border-color: var(--success) !important; background: var(--success-light) !important; }
+    .fill-input.input-wrong { border-color: var(--danger) !important; background: var(--danger-light) !important; }
+
+    .grade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .grade-badge.ok { background: var(--success-light); color: var(--success); border: 1px solid var(--success); }
+    .grade-badge.bad { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); }
+    .grade-badge.sent { background: #e0e7ff; color: #3730a3; border: 1px solid #a5b4fc; }
+    body.dark-mode .grade-badge.sent { background: #26294a; color: #c7d2fe; border-color: #4f46e5; }
+
+    .answer-check-strip {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .answer-check-strip.ok {
+      background: var(--success-light);
+      border: 1.5px solid var(--success);
+      color: var(--text-main);
+    }
+    .answer-check-strip.bad {
+      background: var(--danger-light);
+      border: 1.5px solid var(--danger);
+      color: var(--text-main);
+    }
+
+    .submit-banner-card {
+      background: var(--bg-card);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .submit-summary-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .submit-stat-chip {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .teacher-feedback-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--warning-light);
+      border: 1.5px solid var(--warning);
+      font-size: 0.9rem;
+    }
+
+    .ex-footer-submit-card {
+      margin-top: 22px;
+      padding: 18px 22px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--primary);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .teacher-sol-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px dashed var(--accent);
+      background: var(--warning-light);
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+    .teacher-sol-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .edit-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 9995;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .edit-modal-overlay.open { display: flex; }
+    .edit-modal-card {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
     /* LIGHTBOX MODAL */
     .lightbox-overlay {
       display: none;
@@ -1057,6 +1200,7 @@
       <button type="button" class="tb-btn hide-mobile" onclick="exportProgressJson()" title="Xuất tệp sao lưu tiến độ">💾</button>
       <button type="button" class="tb-btn hide-mobile" onclick="document.getElementById('import-progress-file').click()" title="Nhập lại tiến độ từ tệp JSON">📂</button>
       <input type="file" id="import-progress-file" accept=".json" style="display:none;" onchange="importProgressJson(event)">
+      <a href="/teacher/book-submissions.html" id="btn-teacher-submissions" class="tb-btn" style="display:none;" title="Xem bài nộp của học sinh & Kho đáp án (Chỉ GV)">📥 <span class="hide-mobile">Bài nộp HS</span></a>
       <a href="/" id="btn-back-portal" class="tb-btn" style="display:none;" title="Quay về cổng học tập">🏠 <span class="hide-mobile">Cổng Web</span></a>
     </div>
   </header>
@@ -1088,6 +1232,31 @@
   <div class="lightbox-overlay" id="lightbox-overlay" onclick="this.classList.remove('open')">
     <img id="lightbox-img" src="" alt="Hình phóng to">
   </div>
+  <div class="edit-modal-overlay" id="teacher-ans-modal" onclick="if(event.target===this) closeTeacherAnswerModal()">
+    <div class="edit-modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-family:var(--font-serif); font-size:1.15rem;">✏️ Chỉnh sửa Đáp án & Lời giải (Chỉ Giáo viên)</h3>
+        <button type="button" class="tb-btn" onclick="closeTeacherAnswerModal()">✕</button>
+      </div>
+      <div id="teacher-edit-q-label" style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;"></div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:4px;">Đáp án chấm tự động (JSON hoặc A/B/C/D hoặc đáp số):</label>
+        <input type="text" class="search-box" id="teacher-edit-correct" placeholder='Ví dụ: B hoặc {"1":"T","2":"F"} hoặc -3/2'>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:4px;">Đáp số / Kết luận ngắn:</label>
+        <input type="text" class="search-box" id="teacher-edit-short" placeholder="Ví dụ: x = 2 hoặc B">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:0.84rem; font-weight:700; margin-bottom:4px;">Lời giải chi tiết (hỗ trợ KaTeX $...$):</label>
+        <textarea class="essay-textarea" id="teacher-edit-sol" style="min-height:150px;"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="tb-btn" onclick="closeTeacherAnswerModal()">Hủy</button>
+        <button type="button" class="tb-btn primary" onclick="saveTeacherAnswerModal()">💾 Lưu đáp án</button>
+      </div>
+    </div>
+  </div>
   <div class="book-toast" id="book-toast"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -1108,6 +1277,10 @@
       fontSize: 16,
       user: null,
       progress: {}, // exId -> { answers: {}, completed: [], flagged: [], status: 'in_progress', updated_at }
+      submissions: {}, // exId -> { id, autoTotal, autoCorrect, essayCount, essayAnswered, grading, submittedAt, teacherScore, teacherFeedback }
+      teacherAnswers: {}, // chapterIdx -> { qId: { correctAnswer, shortAnswer, solution, needsImageCheck } }
+      showTeacherSolutions: false,
+      editingAnswerQId: null,
       aiBoxes: {},  // qId -> { html, mode }
       aiChats: {},  // qId -> { open, history: [{ role, content }] }
       syncTimers: {}
@@ -1311,6 +1484,7 @@
       // Auth check when online
       if (isWebOnline()) {
         const portalBtn = document.getElementById('btn-back-portal');
+        const teacherSubBtn = document.getElementById('btn-teacher-submissions');
         try {
           const authRes = await apiFetch('/api/auth/me');
           if (authRes && authRes.user) {
@@ -1318,6 +1492,9 @@
             if (portalBtn) {
               portalBtn.style.display = 'inline-flex';
               portalBtn.href = authRes.user.role === 'teacher' ? '/teacher/index.html' : '/student/index.html';
+            }
+            if (teacherSubBtn && authRes.user.role === 'teacher') {
+              teacherSubBtn.style.display = 'inline-flex';
             }
           }
         } catch (e) {
@@ -1330,7 +1507,7 @@
 
       loadLocalProgress();
 
-      // Sync cloud progress if logged in
+      // Sync cloud progress & submissions if logged in
       if (isWebOnline() && state.user) {
         try {
           const srv = await apiFetch('/api/book/progress?bookId=toan9_tap1');
@@ -1342,6 +1519,10 @@
               }
             }
             saveLocalProgress();
+          }
+          const subRes = await apiFetch('/api/book/submissions/me?bookId=toan9_tap1').catch(() => null);
+          if (subRes && subRes.submissions) {
+            state.submissions = subRes.submissions;
           }
           setSyncBadge('☁️ Đã đồng bộ (' + state.user.full_name.split(' ').pop() + ')');
         } catch (e) {
@@ -1556,6 +1737,12 @@
 
       const chData = await loadChapterData(meta.chapterIdx);
       const ex = chData.exercises[exId];
+      if (isWebOnline() && state.user && state.user.role === 'teacher' && state.showTeacherSolutions && !state.teacherAnswers[meta.chapterIdx]) {
+        try {
+          const tRes = await apiFetch(`/api/book/teacher/answers/${meta.chapterIdx}?bookId=toan9_tap1`);
+          if (tRes && tRes.answers) state.teacherAnswers[meta.chapterIdx] = tRes.answers;
+        } catch (e) {}
+      }
       renderToc();
       renderExerciseView(ex, meta);
       document.getElementById('book-main').scrollTop = 0;
@@ -1591,6 +1778,8 @@
       const qAns = (p.answers && p.answers[q.id]) || {};
       const isDone = Array.isArray(p.completed) && p.completed.includes(q.id);
       const isFlagged = Array.isArray(p.flagged) && p.flagged.includes(q.id);
+      const exSub = state.submissions[exId] || null;
+      const qg = exSub && exSub.grading ? exSub.grading[q.id] : null;
 
       // Stem layout (with optional sideImage)
       const stemContent = renderStemBlocksHtml(q.stemBlocks);
@@ -1618,8 +1807,13 @@
             ${q.choices.map(c => {
               const isSel = qAns.choice === c.key;
               const isElim = eliminated.includes(c.key);
+              let checkCls = '';
+              if (qg && qg.correctAnswer) {
+                if (c.key === qg.correctAnswer) checkCls = 'correct-ans';
+                else if (isSel && qg.isCorrect === false) checkCls = 'wrong-ans';
+              }
               return `
-                <div class="mcq-option ${isSel ? 'selected' : ''} ${isElim ? 'eliminated' : ''}" onclick="selectMcqChoice('${exId}', '${q.id}', '${c.key}')">
+                <div class="mcq-option ${isSel ? 'selected' : ''} ${isElim ? 'eliminated' : ''} ${checkCls}" onclick="selectMcqChoice('${exId}', '${q.id}', '${c.key}')">
                   <div class="mcq-opt-body">
                     <span class="mcq-key">${escapeHtml(c.key)}</span>
                     <span>${c.html}</span>
@@ -1640,11 +1834,22 @@
                   <th>Phát biểu</th>
                   <th style="width:74px;">Đúng</th>
                   <th style="width:74px;">Sai</th>
+                  ${qg ? '<th style="width:92px;">Kết quả</th>' : ''}
                 </tr>
               </thead>
               <tbody>
                 ${q.tfRows.map(r => {
                   const val = tfMap[r.key];
+                  const itemRes = qg && qg.itemResults ? qg.itemResults[r.key] : null;
+                  let resCell = '';
+                  if (qg) {
+                    if (itemRes && itemRes.correct) {
+                      const corTxt = itemRes.correct === 'T' ? 'Đúng' : 'Sai';
+                      resCell = `<td style="text-align:center;" class="${itemRes.isCorrect ? 'tf-cell-ok' : 'tf-cell-bad'}">${itemRes.isCorrect ? '✅' : '❌'} (${corTxt})</td>`;
+                    } else {
+                      resCell = `<td style="text-align:center; color:var(--text-muted);">—</td>`;
+                    }
+                  }
                   return `
                     <tr>
                       <td>${r.html}</td>
@@ -1654,6 +1859,7 @@
                       <td style="text-align:center;">
                         <button type="button" class="tf-radio-btn ${val === 'F' ? 'active-f' : ''}" onclick="setTfValue('${exId}', '${q.id}', '${r.key}', 'F')">S</button>
                       </td>
+                      ${resCell}
                     </tr>
                   `;
                 }).join('')}
@@ -1667,9 +1873,13 @@
           <div class="checklist-grid">
             ${q.checklistItems.map(it => {
               const cur = chkMap[it.key] || '';
+              const itemRes = qg && qg.itemResults ? qg.itemResults[it.key] : null;
+              const statusBadge = (itemRes && itemRes.correct)
+                ? `<span style="font-size:0.78rem; font-weight:700; margin-left:6px; color:${itemRes.isCorrect ? 'var(--success)' : 'var(--danger)'};">${itemRes.isCorrect ? '✅' : '❌ (' + escapeHtml(itemRes.correct) + ')'}</span>`
+                : '';
               return `
                 <div class="chk-item ${cur ? 'checked' : ''}" style="justify-content:space-between; align-items:center;">
-                  <div style="flex:1; min-width:0;">${it.html}</div>
+                  <div style="flex:1; min-width:0;">${it.html}${statusBadge}</div>
                   <div style="display:flex; gap:5px; flex-shrink:0;">
                     <button type="button" class="tf-radio-btn ${cur === 'Đ' ? 'active-t' : ''}" onclick="setChecklistVal('${exId}', '${q.id}', '${it.key}', 'Đ')">Đ</button>
                     <button type="button" class="tf-radio-btn ${cur === 'S' ? 'active-f' : ''}" onclick="setChecklistVal('${exId}', '${q.id}', '${it.key}', 'S')">S</button>
@@ -1681,12 +1891,41 @@
         `;
       } else if (q.type === 'fill') {
         const val = qAns.fill || '';
+        const fillCls = qg && qg.isCorrect !== null ? (qg.isCorrect ? 'input-correct' : 'input-wrong') : '';
         interactiveHtml = `
           <div class="fill-box-wrap">
             <strong>✎ ${escapeHtml(q.answerBoxLabel || 'Điền đáp số:')}</strong>
-            <input type="text" class="fill-input" value="${escapeHtml(val)}" placeholder="Nhập đáp số của bạn..." oninput="updateFillInput('${exId}', '${q.id}', this.value)">
+            <input type="text" class="fill-input ${fillCls}" value="${escapeHtml(val)}" placeholder="Nhập đáp số của bạn..." oninput="updateFillInput('${exId}', '${q.id}', this.value)">
           </div>
         `;
+      }
+
+      // Check strip for student (ONLY correct/wrong & short correct answer — NEVER detailed solution)
+      let answerCheckHtml = '';
+      if (qg && q.type !== 'essay') {
+        if (qg.isCorrect === true) {
+          answerCheckHtml = `
+            <div class="answer-check-strip ok">
+              <strong>✅ Chính xác!</strong>
+              ${qg.type === 'fill' && qg.correctAnswer ? `<span>Đáp số đúng: <strong>${escapeHtml(String(qg.correctAnswer))}</strong></span>` : ''}
+            </div>
+          `;
+        } else if (qg.isCorrect === false) {
+          let expectedDisplay = '';
+          if (qg.type === 'mcq' && qg.correctAnswer) {
+            expectedDisplay = `Đáp án đúng: <strong>${escapeHtml(String(qg.correctAnswer))}</strong>`;
+          } else if (qg.type === 'fill' && qg.correctAnswer) {
+            expectedDisplay = `Đáp số đúng: <strong>${escapeHtml(String(qg.correctAnswer))}</strong>`;
+          } else if ((qg.type === 'tf' || qg.type === 'checklist') && qg.itemResults) {
+            expectedDisplay = `Đúng <strong>${qg.itemCorrect}/${qg.itemTotal}</strong> ý (xem từng ý ở bảng trên).`;
+          }
+          answerCheckHtml = `
+            <div class="answer-check-strip bad">
+              <strong>❌ Chưa đúng.</strong>
+              <span>${expectedDisplay}</span>
+            </div>
+          `;
+        }
       }
 
       // Scratchpad / Essay area (expanded by default for essay, collapsible for interactive types)
@@ -1774,6 +2013,47 @@
 
       const secHtml = q.sectionHeading ? `<div class="section-divider">${q.sectionHeading}</div>` : '';
 
+      let statusHeaderHtml = isDone ? '✅ Đã hoàn thành' : 'Chưa đánh dấu xong';
+      if (qg && q.type !== 'essay') {
+        if (qg.isCorrect === true) statusHeaderHtml = '<span class="grade-badge ok">✅ Đúng</span>';
+        else if (qg.isCorrect === false) statusHeaderHtml = '<span class="grade-badge bad">❌ Sai</span>';
+      } else if (qg && q.type === 'essay' && qg.answered) {
+        statusHeaderHtml = '<span class="grade-badge sent">📩 Đã gửi bài giải về GV</span>';
+      }
+
+      let teacherSolHtml = '';
+      if (state.user && state.user.role === 'teacher' && state.showTeacherSolutions) {
+        const meta = state.flatExercises.find(x => x.id === exId);
+        const chAnsMap = meta ? state.teacherAnswers[meta.chapterIdx] : null;
+        const tAns = chAnsMap ? chAnsMap[q.id] : null;
+        if (tAns) {
+          const formattedSol = formatAiTextToHtml(tAns.solution || 'Chưa có lời giải chi tiết.');
+          teacherSolHtml = `
+            <div class="teacher-sol-box">
+              <div class="teacher-sol-hdr">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <strong>🔑 Đáp án &amp; Lời giải chi tiết (Chỉ Giáo viên)</strong>
+                  ${tAns.needsImageCheck ? '<span class="grade-badge" style="background:var(--warning-light); color:#92400e; border:1px solid var(--warning);">⚠️ Câu có hình vẽ — GV kiểm tra đối chiếu hình</span>' : ''}
+                </div>
+                <button type="button" class="act-btn" style="padding:3px 9px; font-size:0.76rem;" onclick="openTeacherAnswerModal('${exId}', '${q.id}')">✏️ Sửa đáp án</button>
+              </div>
+              ${tAns.shortAnswer ? `<div style="margin-bottom:6px;"><strong>Đáp số / Kết luận:</strong> ${escapeHtml(tAns.shortAnswer)}</div>` : ''}
+              <div>${formattedSol}</div>
+            </div>
+          `;
+        } else {
+          teacherSolHtml = `
+            <div class="teacher-sol-box">
+              <div class="teacher-sol-hdr">
+                <strong>🔑 Đáp án &amp; Lời giải chi tiết (Chỉ Giáo viên)</strong>
+                <button type="button" class="act-btn" style="padding:3px 9px; font-size:0.76rem;" onclick="openTeacherAnswerModal('${exId}', '${q.id}')">✏️ Tạo / Sửa đáp án</button>
+              </div>
+              <div style="color:var(--text-muted); font-size:0.86rem;">Chưa có dữ liệu đáp án cho câu này.</div>
+            </div>
+          `;
+        }
+      }
+
       return `
         ${secHtml}
         <article class="q-card ${isDone ? 'completed' : ''} ${isFlagged ? 'flagged' : ''}" id="q-card-${q.id}">
@@ -1784,13 +2064,15 @@
               ${q.sourceTag ? `<span class="q-source-tag">${escapeHtml(q.sourceTag)}</span>` : ''}
             </div>
             <div style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">
-              ${isDone ? '✅ Đã hoàn thành' : 'Chưa đánh dấu xong'}
+              ${statusHeaderHtml}
             </div>
           </div>
 
           ${stemHtml}
           ${interactiveHtml}
+          ${answerCheckHtml}
           ${scratchpadHtml}
+          ${teacherSolHtml}
 
           <div class="q-actions-bar">
             <div class="q-act-group">
@@ -1825,9 +2107,55 @@
       const p = state.progress[ex.id] || { completed: [], flagged: [] };
       const doneCnt = Array.isArray(p.completed) ? p.completed.length : 0;
 
-      const teacherAssignBtn = (state.user && state.user.role === 'teacher' && !ex.isOnlineIdOnly)
-        ? `<button type="button" class="tb-btn primary" onclick="sendExerciseToAssignmentBuilder('${ex.id}')">📝 Chuyển sang Soạn đề giao lớp</button>`
+      const exSub = state.submissions[ex.id] || null;
+      const isOnlineEx = !ex.isOnlineIdOnly;
+      const submitBtnLabel = exSub ? '🔄 Nộp lại bài &amp; Kiểm tra đáp án' : '📩 Nộp bài &amp; Kiểm tra đáp án';
+      const studentSubmitBtn = isOnlineEx
+        ? `<button type="button" class="tb-btn primary" onclick="submitCurrentExercise('${ex.id}')">${submitBtnLabel}</button>`
         : '';
+
+      const teacherBtns = (state.user && state.user.role === 'teacher' && isOnlineEx)
+        ? `
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="tb-btn ${state.showTeacherSolutions ? 'active' : ''}" onclick="toggleTeacherSolutions()">
+              🔑 ${state.showTeacherSolutions ? 'Ẩn lời giải (GV)' : 'Hiện đáp án & Lời giải (GV)'}
+            </button>
+            <button type="button" class="tb-btn primary" onclick="sendExerciseToAssignmentBuilder('${ex.id}')">📝 Chuyển sang Soạn đề giao lớp</button>
+          </div>
+        `
+        : '';
+
+      let submissionBannerHtml = '';
+      if (exSub && isOnlineEx) {
+        const subTimeStr = exSub.submittedAt ? new Date(exSub.submittedAt).toLocaleString('vi-VN') : '';
+        const scorePart = exSub.autoTotal > 0
+          ? `<span class="submit-stat-chip" style="color:var(--success); border-color:var(--success);">✅ Tự chấm: ${exSub.autoCorrect} / ${exSub.autoTotal} câu đúng</span>`
+          : '';
+        const essayPart = exSub.essayCount > 0
+          ? `<span class="submit-stat-chip">📝 Lời giải chi tiết đã gửi Giáo viên: ${exSub.essayAnswered} / ${exSub.essayCount} câu</span>`
+          : '';
+        const reviewBox = (exSub.teacherFeedback || exSub.teacherScore !== null && exSub.teacherScore !== undefined)
+          ? `
+            <div class="teacher-feedback-box">
+              <strong>👩‍🏫 Nhận xét của Giáo viên${exSub.teacherScore !== null && exSub.teacherScore !== undefined ? ` (Điểm: ${exSub.teacherScore}/10)` : ''}:</strong>
+              <div style="margin-top:4px;">${escapeHtml(exSub.teacherFeedback || 'Giáo viên đã xem và chấm bài của bạn.').replace(/\n/g, '<br>')}</div>
+            </div>
+          `
+          : '';
+        submissionBannerHtml = `
+          <section class="submit-banner-card" id="submit-result-banner">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="font-size:0.98rem;">📊 Kết quả nộp bài đoạn này</strong>
+              <span style="font-size:0.78rem; color:var(--text-muted);">Nộp lúc: ${escapeHtml(subTimeStr)}</span>
+            </div>
+            <div class="submit-summary-grid">
+              ${scorePart}
+              ${essayPart}
+            </div>
+            ${reviewBox}
+          </section>
+        `;
+      }
 
       // Pills bar
       let pillsHtml = '';
@@ -1839,7 +2167,11 @@
               const isD = p.completed?.includes(q.id);
               const isF = p.flagged?.includes(q.id);
               const isA = state.viewMode === 'focus' && state.focusQIdx === idx;
-              return `<button type="button" class="q-pill ${isD ? 'done' : ''} ${isF ? 'flagged' : ''} ${isA ? 'active' : ''}" onclick="jumpToQuestion(${idx}, '${q.id}')">${q.num}${isF ? '★' : ''}</button>`;
+              const qgPill = exSub && exSub.grading ? exSub.grading[q.id] : null;
+              let checkPillCls = '';
+              if (qgPill && qgPill.isCorrect === true) checkPillCls = 'pill-correct';
+              else if (qgPill && qgPill.isCorrect === false) checkPillCls = 'pill-wrong';
+              return `<button type="button" class="q-pill ${isD ? 'done' : ''} ${isF ? 'flagged' : ''} ${checkPillCls} ${isA ? 'active' : ''}" onclick="jumpToQuestion(${idx}, '${q.id}')">${q.num}${isF ? '★' : ''}</button>`;
             }).join('')}
           </div>
         `;
@@ -1878,6 +2210,18 @@
         questionsHtml = ex.questions.map((q, idx) => renderQuestionCardHtml(q, idx, ex.id)).join('');
       }
 
+      const footerSubmitHtml = isOnlineEx ? `
+        <section class="ex-footer-submit-card">
+          <div>
+            <strong style="font-size:0.96rem;">Hoàn thành bài đoạn này?</strong>
+            <div style="font-size:0.82rem; color:var(--text-muted);">
+              Các câu Trắc nghiệm, Đúng/Sai và Điền số sẽ được chấm &amp; báo đáp án ngay; bài giải tự luận + ảnh sẽ gửi về Giáo viên xem.
+            </div>
+          </div>
+          <button type="button" class="tb-btn primary" onclick="submitCurrentExercise('${ex.id}')">${submitBtnLabel}</button>
+        </section>
+      ` : '';
+
       container.innerHTML = `
         <section class="ex-header-card">
           <div class="ex-breadcrumb">
@@ -1895,7 +2239,10 @@
                 ${ex.imageCount ? `<span class="meta-pill">🖼️ ${ex.imageCount} hình vẽ</span>` : ''}
               </div>
             </div>
-            ${teacherAssignBtn}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              ${studentSubmitBtn}
+              ${teacherBtns}
+            </div>
           </div>
           <div class="ex-nav-actions">
             <button type="button" class="tb-btn" ${prevEx ? `onclick="selectExercise('${prevEx.id}')"` : 'disabled'}>⬅️ Bài trước</button>
@@ -1904,9 +2251,11 @@
           </div>
         </section>
 
+        ${submissionBannerHtml}
         ${pillsHtml}
         ${introHtml}
         ${questionsHtml}
+        ${footerSubmitHtml}
       `;
 
       renderBookMath(container);
@@ -1961,13 +2310,127 @@
       const pillsBar = document.getElementById('q-pills-bar');
       if (pillsBar) {
         const p = state.progress[exId] || { completed: [], flagged: [] };
+        const exSub = state.submissions[exId] || null;
         pillsBar.innerHTML = `<span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-right:4px;">Câu:</span>` +
           ex.questions.map((q, i) => {
             const isD = p.completed?.includes(q.id);
             const isF = p.flagged?.includes(q.id);
             const isA = state.viewMode === 'focus' && state.focusQIdx === i;
-            return `<button type="button" class="q-pill ${isD ? 'done' : ''} ${isF ? 'flagged' : ''} ${isA ? 'active' : ''}" onclick="jumpToQuestion(${i}, '${q.id}')">${q.num}${isF ? '★' : ''}</button>`;
+            const qgPill = exSub && exSub.grading ? exSub.grading[q.id] : null;
+            let checkPillCls = '';
+            if (qgPill && qgPill.isCorrect === true) checkPillCls = 'pill-correct';
+            else if (qgPill && qgPill.isCorrect === false) checkPillCls = 'pill-wrong';
+            return `<button type="button" class="q-pill ${isD ? 'done' : ''} ${isF ? 'flagged' : ''} ${checkPillCls} ${isA ? 'active' : ''}" onclick="jumpToQuestion(${i}, '${q.id}')">${q.num}${isF ? '★' : ''}</button>`;
           }).join('');
+      }
+    }
+
+    async function submitCurrentExercise(exId) {
+      if (!isWebOnline() || !state.user) {
+        showBookToast('⚠️ Vui lòng mở sách trên cổng web và đăng nhập tài khoản học sinh để Nộp bài & kiểm tra đáp án!');
+        return;
+      }
+      const p = ensureExProgress(exId);
+      clearTimeout(state.syncTimers[exId]);
+      showBookToast('⏳ Đang chấm điểm khách quan và gửi bài giải về Giáo viên...');
+      try {
+        const res = await apiFetch(`/api/book/submit/${encodeURIComponent(exId)}`, {
+          method: 'POST',
+          body: JSON.stringify({
+            bookId: 'toan9_tap1',
+            answers: p.answers || {},
+            completed: p.completed || [],
+            flagged: p.flagged || []
+          })
+        });
+        if (res && res.submission) {
+          state.submissions[exId] = res.submission;
+        }
+        p.status = 'completed';
+        p.updated_at = new Date().toISOString();
+        saveLocalProgress();
+        updateGlobalProgressUi();
+        renderToc();
+
+        const meta = state.flatExercises.find(x => x.id === exId);
+        const chData = state.chaptersCache[state.currentChapterIdx];
+        if (meta && chData) renderExerciseView(chData.exercises[meta.id], meta);
+
+        const banner = document.getElementById('submit-result-banner');
+        if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showBookToast(res.message || '✅ Đã nộp bài thành công!');
+      } catch (err) {
+        showBookToast('❌ Nộp bài thất bại: ' + err.message);
+      }
+    }
+
+    async function toggleTeacherSolutions() {
+      if (!state.user || state.user.role !== 'teacher') return;
+      state.showTeacherSolutions = !state.showTeacherSolutions;
+      const meta = state.flatExercises.find(x => x.id === state.currentExId);
+      if (state.showTeacherSolutions && meta && !state.teacherAnswers[meta.chapterIdx]) {
+        try {
+          const res = await apiFetch(`/api/book/teacher/answers/${meta.chapterIdx}?bookId=toan9_tap1`);
+          if (res && res.answers) state.teacherAnswers[meta.chapterIdx] = res.answers;
+        } catch (err) {
+          showBookToast('⚠️ Không tải được đáp án: ' + err.message);
+        }
+      }
+      const chData = state.chaptersCache[state.currentChapterIdx];
+      if (meta && chData) renderExerciseView(chData.exercises[meta.id], meta);
+    }
+
+    function openTeacherAnswerModal(exId, qId) {
+      if (!state.user || state.user.role !== 'teacher') return;
+      const meta = state.flatExercises.find(x => x.id === exId);
+      const q = findQuestionObj(exId, qId);
+      if (!meta || !q) return;
+      state.editingAnswerQId = { exId, qId, chapterIdx: meta.chapterIdx };
+
+      const tAns = state.teacherAnswers[meta.chapterIdx]?.[qId] || {};
+      document.getElementById('teacher-edit-q-label').textContent = `${q.label} (${qId})`;
+      const corVal = tAns.correctAnswer;
+      document.getElementById('teacher-edit-correct').value = (corVal !== undefined && corVal !== null)
+        ? (typeof corVal === 'object' ? JSON.stringify(corVal) : String(corVal))
+        : '';
+      document.getElementById('teacher-edit-short').value = tAns.shortAnswer || '';
+      document.getElementById('teacher-edit-sol').value = tAns.solution || '';
+      document.getElementById('teacher-ans-modal').classList.add('open');
+    }
+
+    function closeTeacherAnswerModal() {
+      state.editingAnswerQId = null;
+      document.getElementById('teacher-ans-modal').classList.remove('open');
+    }
+
+    async function saveTeacherAnswerModal() {
+      if (!state.editingAnswerQId) return;
+      const { exId, qId, chapterIdx } = state.editingAnswerQId;
+      const rawCorrect = document.getElementById('teacher-edit-correct').value.trim();
+      let parsedCorrect = rawCorrect || null;
+      if (rawCorrect.startsWith('{') || rawCorrect.startsWith('[')) {
+        try { parsedCorrect = JSON.parse(rawCorrect); } catch (e) {}
+      }
+      const shortAnswer = document.getElementById('teacher-edit-short').value.trim();
+      const solution = document.getElementById('teacher-edit-sol').value;
+
+      try {
+        const res = await apiFetch(`/api/book/teacher/answers/${encodeURIComponent(qId)}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            bookId: 'toan9_tap1',
+            correctAnswer: parsedCorrect,
+            shortAnswer,
+            solution
+          })
+        });
+        if (!state.teacherAnswers[chapterIdx]) state.teacherAnswers[chapterIdx] = {};
+        state.teacherAnswers[chapterIdx][qId] = res.answer;
+        closeTeacherAnswerModal();
+        refreshQuestionCardOnly(exId, qId);
+        showBookToast('✅ Đã lưu chỉnh sửa đáp án!');
+      } catch (err) {
+        showBookToast('❌ Lỗi lưu đáp án: ' + err.message);
       }
     }
 

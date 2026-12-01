@@ -258,4 +258,44 @@ CREATE TABLE IF NOT EXISTS book_progress (
 
 CREATE INDEX IF NOT EXISTS idx_book_progress_user ON book_progress(user_id, book_id);
 
+-- 16. Bảng lưu bài nộp Sách Tổng Ôn của học sinh (chỉ giáo viên xem chi tiết bài tự luận & nhận xét)
+CREATE TABLE IF NOT EXISTS book_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    book_id TEXT NOT NULL DEFAULT 'toan9_tap1',
+    exercise_id TEXT NOT NULL,
+    chapter_idx INTEGER NOT NULL DEFAULT 0,
+    exercise_title TEXT,
+    answers_json TEXT DEFAULT '{}',
+    grading_json TEXT DEFAULT '{}',
+    auto_total INTEGER NOT NULL DEFAULT 0,
+    auto_correct INTEGER NOT NULL DEFAULT 0,
+    essay_count INTEGER NOT NULL DEFAULT 0,
+    essay_answered INTEGER NOT NULL DEFAULT 0,
+    teacher_score REAL DEFAULT NULL,
+    teacher_feedback TEXT DEFAULT NULL,
+    teacher_reviewed_at DATETIME DEFAULT NULL,
+    teacher_id INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE SET NULL,
+    submitted_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, book_id, exercise_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_book_submissions_user ON book_submissions(user_id, book_id);
+CREATE INDEX IF NOT EXISTS idx_book_submissions_ex ON book_submissions(book_id, exercise_id);
+CREATE INDEX IF NOT EXISTS idx_book_submissions_time ON book_submissions(submitted_at DESC);
+
+-- 17. Bảng ghi đè / chỉnh sửa đáp án Sách Tổng Ôn của giáo viên
+CREATE TABLE IF NOT EXISTS book_answer_overrides (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_id TEXT NOT NULL DEFAULT 'toan9_tap1',
+    question_id TEXT NOT NULL,
+    correct_answer_json TEXT,
+    short_answer TEXT,
+    solution TEXT,
+    updated_by INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE SET NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(book_id, question_id)
+);
+
 
