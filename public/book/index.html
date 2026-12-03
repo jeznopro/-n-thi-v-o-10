@@ -901,6 +901,65 @@
       border-color: transparent;
     }
     .act-btn.ai-btn:hover { opacity: 0.92; }
+    .act-btn.hint-btn {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .act-btn.hint-btn:hover { background: var(--primary-hover); }
+    .act-btn.hint-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .step-hints-box {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: var(--primary-light);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+    .step-hints-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+    .step-hints-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-hint-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      padding: 9px 12px;
+    }
+    .step-hint-num {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-hints-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
 
     .ai-response-box {
       margin-top: 12px;
@@ -1281,6 +1340,7 @@
       teacherAnswers: {}, // chapterIdx -> { qId: { correctAnswer, shortAnswer, solution, needsImageCheck } }
       showTeacherSolutions: false,
       editingAnswerQId: null,
+      hintReveal: {}, // qId -> number of revealed hint steps (0 = collapsed)
       aiBoxes: {},  // qId -> { html, mode }
       aiChats: {},  // qId -> { open, history: [{ role, content }] }
       syncTimers: {}
@@ -2054,6 +2114,40 @@
         }
       }
 
+      const hintSteps = Array.isArray(q.stepHints) ? q.stepHints : [];
+      const revCount = Math.min(state.hintReveal[q.id] || 0, hintSteps.length);
+      const stepHintsHtml = (revCount > 0 && hintSteps.length > 0) ? `
+        <div class="step-hints-box" id="step-hints-box-${q.id}">
+          <div class="step-hints-hdr">
+            <strong>🧭 Gợi ý từng bước (Đang mở ${revCount}/${hintSteps.length} bước · Không lộ đáp án)</strong>
+            <button type="button" class="act-btn" style="padding:2px 8px; font-size:0.75rem;" onclick="toggleStepHints('${exId}', '${q.id}')">✕</button>
+          </div>
+          <div class="step-hints-list">
+            ${hintSteps.slice(0, revCount).map((st, sIdx) => `
+              <div class="step-hint-item">
+                <span class="step-hint-num">Bước ${sIdx + 1}</span>
+                <div style="flex:1; min-width:0;">${formatAiTextToHtml(st)}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="step-hints-actions">
+            ${revCount < hintSteps.length ? `<button type="button" class="act-btn hint-btn" onclick="revealNextStepHint('${exId}', '${q.id}')">👉 Mở bước tiếp theo (${revCount + 1}/${hintSteps.length})</button>` : ''}
+            ${revCount < hintSteps.length ? `<button type="button" class="act-btn" onclick="revealAllStepHints('${exId}', '${q.id}')">⚡ Mở tất cả ${hintSteps.length} bước</button>` : ''}
+            ${revCount > 1 ? `<button type="button" class="act-btn" onclick="resetStepHints('${exId}', '${q.id}')">↺ Chỉ xem Bước 1</button>` : ''}
+          </div>
+        </div>
+      ` : '';
+
+      const hintBtnHtml = hintSteps.length > 0
+        ? `<button type="button" class="act-btn hint-btn ${revCount > 0 ? 'active' : ''}" onclick="toggleStepHints('${exId}', '${q.id}')">🧭 ${revCount > 0 ? 'Ẩn gợi ý các bước' : `Gợi ý các bước (${hintSteps.length})`}</button>`
+        : (isWebOnline() ? `<button type="button" class="act-btn ai-btn" onclick="askAiHelper('${exId}', '${q.id}', 'steps')">🧭 Các bước</button>` : '');
+
+      const onlineAiBtnsHtml = isWebOnline() ? `
+        <button type="button" class="act-btn ai-btn" onclick="askAiHelper('${exId}', '${q.id}', 'idea')">💡 Ý tưởng AI</button>
+        <button type="button" class="act-btn ai-btn" onclick="toggleAiChat('${q.id}')">🤖 Hỏi AI</button>
+        ${(state.user && state.user.role === 'teacher') ? `<button type="button" class="act-btn ai-btn" onclick="askAiExplain('${exId}', '${q.id}')">✨ Giải thích AI</button>` : ''}
+      ` : '';
+
       return `
         ${secHtml}
         <article class="q-card ${isDone ? 'completed' : ''} ${isFlagged ? 'flagged' : ''}" id="q-card-${q.id}">
@@ -2084,14 +2178,12 @@
               </button>
             </div>
             <div class="q-act-group">
-              <button type="button" class="act-btn ai-btn" onclick="askAiHelper('${exId}', '${q.id}', 'idea')">💡 Gợi ý</button>
-              <button type="button" class="act-btn ai-btn" onclick="askAiHelper('${exId}', '${q.id}', 'steps')">🧭 Các bước</button>
-              <button type="button" class="act-btn ai-btn" onclick="toggleAiChat('${q.id}')">🤖 Hỏi AI</button>
-              <button type="button" class="act-btn ai-btn" onclick="askAiExplain('${exId}', '${q.id}')">✨ Giải thích</button>
+              ${hintBtnHtml}
+              ${onlineAiBtnsHtml}
             </div>
           </div>
 
-          <div id="ai-slot-${q.id}">${aiBoxHtml}${chatHtml}</div>
+          <div id="ai-slot-${q.id}">${stepHintsHtml}${aiBoxHtml}${chatHtml}</div>
         </article>
       `;
     }
@@ -2769,6 +2861,37 @@
     function closeAiBox(qId) {
       delete state.aiBoxes[qId];
       refreshQuestionCardOnly(state.currentExId, qId);
+    }
+
+    function toggleStepHints(exId, qId) {
+      const q = findQuestionObj(exId, qId);
+      if (!q || !Array.isArray(q.stepHints) || q.stepHints.length === 0) return;
+      if ((state.hintReveal[qId] || 0) > 0) {
+        delete state.hintReveal[qId];
+      } else {
+        state.hintReveal[qId] = 1;
+      }
+      refreshQuestionCardOnly(exId, qId);
+    }
+
+    function revealNextStepHint(exId, qId) {
+      const q = findQuestionObj(exId, qId);
+      if (!q || !Array.isArray(q.stepHints)) return;
+      const cur = state.hintReveal[qId] || 0;
+      state.hintReveal[qId] = Math.min(q.stepHints.length, cur + 1);
+      refreshQuestionCardOnly(exId, qId);
+    }
+
+    function revealAllStepHints(exId, qId) {
+      const q = findQuestionObj(exId, qId);
+      if (!q || !Array.isArray(q.stepHints)) return;
+      state.hintReveal[qId] = q.stepHints.length;
+      refreshQuestionCardOnly(exId, qId);
+    }
+
+    function resetStepHints(exId, qId) {
+      state.hintReveal[qId] = 1;
+      refreshQuestionCardOnly(exId, qId);
     }
 
     async function askAiHelper(exId, qId, hintType) {
