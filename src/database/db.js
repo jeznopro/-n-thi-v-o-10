@@ -226,8 +226,26 @@ let initPromise = null;
 async function initSchema() {
   if (!isRemoteTurso) {
     await db.pragma('journal_mode = WAL');
+    await db.pragma('foreign_keys = ON');
+  } else {
+    // Fast-path cho Vercel + Turso: nếu schema đã khởi tạo đủ (có bảng stored_files, có users và slide lý thuyết),
+    // bỏ qua ~70 câu lệnh CREATE/ALTER/SYNC thừa để cold start chỉ mất < 300ms!
+    try {
+      const fastCheck = await client.batch([
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='stored_files'",
+        'SELECT COUNT(*) AS cnt FROM users',
+        "SELECT COUNT(*) AS cnt FROM lessons WHERE html_filename IS NOT NULL AND html_filename != ''"
+      ], 'read');
+      const hasStoredFiles = fastCheck[0]?.rows?.length > 0;
+      const userCount = Number(fastCheck[1]?.rows?.[0]?.cnt || 0);
+      const slideCount = Number(fastCheck[2]?.rows?.[0]?.cnt || 0);
+      if (hasStoredFiles && userCount > 0 && slideCount >= 20) {
+        return;
+      }
+    } catch (e) {
+      // CSDL mới chưa có bảng -> chạy full init bên dưới
+    }
   }
-  await db.pragma('foreign_keys = ON');
 
   // Đảm bảo bảng chapters và các cột bổ sung trong lessons/assignments tồn tại trước khi chạy index
   try {
