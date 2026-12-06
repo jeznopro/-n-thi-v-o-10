@@ -3,9 +3,9 @@ const bcrypt = require('bcryptjs');
 /**
  * Nạp các chương học và bài giảng theo chuẩn phân phối chương trình của Thầy cô
  */
-function seedSampleChaptersAndLessons(db) {
+async function seedSampleChaptersAndLessons(db) {
   try {
-    let teacher = db.prepare("SELECT id FROM users WHERE role = 'teacher' LIMIT 1").get();
+    let teacher = await db.prepare("SELECT id FROM users WHERE role = 'teacher' LIMIT 1").get();
     const teacherId = teacher ? teacher.id : 1;
 
     const standardChapters = [
@@ -86,37 +86,37 @@ function seedSampleChaptersAndLessons(db) {
       VALUES (?, ?, ?, NULL, ?)
     `);
 
-    standardChapters.forEach(c => {
-      const existing = db.prepare('SELECT id FROM chapters WHERE order_index = ? OR title = ?').get(c.order_index, c.title);
+    for (const c of standardChapters) {
+      const existing = await db.prepare('SELECT id FROM chapters WHERE order_index = ? OR title = ?').get(c.order_index, c.title);
       if (!existing) {
-        insertChapter.run(c.title, c.description, c.order_index, teacherId);
+        await insertChapter.run(c.title, c.description, c.order_index, teacherId);
       }
-    });
+    }
 
     // Lấy ID các chương
-    const ch1 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 1%' LIMIT 1").get();
-    const ch2 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 2%' LIMIT 1").get();
-    const ch3 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 3%' LIMIT 1").get();
-    const ch4 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 4%' LIMIT 1").get();
-    const ch5 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 5%' LIMIT 1").get();
-    const ch6 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 6%' LIMIT 1").get();
-    const ch7 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 7%' LIMIT 1").get();
-    const ch8 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 8%' LIMIT 1").get();
-    const ch9 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 9%' LIMIT 1").get();
-    const ch10 = db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 10%' LIMIT 1").get();
+    const ch1 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 1%' LIMIT 1").get();
+    const ch2 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 2%' LIMIT 1").get();
+    const ch3 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 3%' LIMIT 1").get();
+    const ch4 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 4%' LIMIT 1").get();
+    const ch5 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 5%' LIMIT 1").get();
+    const ch6 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 6%' LIMIT 1").get();
+    const ch7 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 7%' LIMIT 1").get();
+    const ch8 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 8%' LIMIT 1").get();
+    const ch9 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 9%' LIMIT 1").get();
+    const ch10 = await db.prepare("SELECT id FROM chapters WHERE title LIKE '%Chương 10%' LIMIT 1").get();
 
     // 2. Gán các bài giảng hiện có vào các chương tương ứng nếu chưa có chapter_id
     if (ch3) {
-      db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 1 OR title LIKE '%Rút gọn%') AND (chapter_id IS NULL OR chapter_id = 0)`).run(ch3.id);
+      await db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 1 OR title LIKE '%Rút gọn%') AND (chapter_id IS NULL OR chapter_id = 0)`).run(ch3.id);
     }
     if (ch6) {
-      db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 2 OR title LIKE '%Vi-ét%') AND (chapter_id IS NULL OR chapter_id = 0 OR chapter_id = ${ch2 ? ch2.id : 0})`).run(ch6.id);
+      await db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 2 OR title LIKE '%Vi-ét%') AND (chapter_id IS NULL OR chapter_id = 0 OR chapter_id = ${ch2 ? ch2.id : 0})`).run(ch6.id);
     }
     if (ch2) {
-      db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 4 OR title LIKE '%Cô-si%') AND (chapter_id IS NULL OR chapter_id = 0)`).run(ch2.id);
+      await db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 4 OR title LIKE '%Cô-si%') AND (chapter_id IS NULL OR chapter_id = 0)`).run(ch2.id);
     }
     if (ch9) {
-      db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 3 OR title LIKE '%Tứ giác nội tiếp%') AND (chapter_id IS NULL OR chapter_id = 0 OR chapter_id = ${ch5 ? ch5.id : 0})`).run(ch9.id);
+      await db.prepare(`UPDATE lessons SET chapter_id = ?, order_index = 1 WHERE (id = 3 OR title LIKE '%Tứ giác nội tiếp%') AND (chapter_id IS NULL OR chapter_id = 0 OR chapter_id = ${ch5 ? ch5.id : 0})`).run(ch9.id);
     }
 
     // 3. Bổ sung bài giảng mẫu cho Chương 1 và Chương 4 nếu chưa có
@@ -126,9 +126,9 @@ function seedSampleChaptersAndLessons(db) {
     `);
 
     if (ch1) {
-      const hasCh1Lessons = db.prepare('SELECT COUNT(*) AS count FROM lessons WHERE chapter_id = ?').get(ch1.id)?.count || 0;
+      const hasCh1Lessons = (await db.prepare('SELECT COUNT(*) AS count FROM lessons WHERE chapter_id = ?').get(ch1.id))?.count || 0;
       if (hasCh1Lessons === 0) {
-        insertLesson.run(
+        await insertLesson.run(
           'Bài 1: Khái niệm hệ hai phương trình bậc nhất hai ẩn & Phương pháp giải (Cộng đại số & Thế)',
           'Đại số',
           'Dạng tổng quát của hệ phương trình bậc nhất 2 ẩn, định lý về số nghiệm và 2 phương pháp giải cốt lõi: phương pháp cộng đại số và phương pháp thế.',
@@ -166,7 +166,7 @@ $$\\begin{cases} ax + by = c \\\\ a'x + b'y = c' \\end{cases} \\quad (a^2+b^2 \\
           teacherId
         );
 
-        insertLesson.run(
+        await insertLesson.run(
           'Bài 2: Giải bài toán bằng cách lập hệ phương trình (Toán năng suất & Chuyển động)',
           'Đại số',
           'Phương pháp 3 bước lập hệ phương trình cho 2 dạng toán thường gặp nhất trong đề thi vào 10: toán năng suất chung-riêng và toán chuyển động cùng/ngược chiều.',
@@ -207,9 +207,9 @@ $$\\begin{cases} ax + by = c \\\\ a'x + b'y = c' \\end{cases} \\quad (a^2+b^2 \\
     }
 
     if (ch4) {
-      const hasCh4Lessons = db.prepare('SELECT COUNT(*) AS count FROM lessons WHERE chapter_id = ?').get(ch4.id)?.count || 0;
+      const hasCh4Lessons = (await db.prepare('SELECT COUNT(*) AS count FROM lessons WHERE chapter_id = ?').get(ch4.id))?.count || 0;
       if (hasCh4Lessons === 0) {
-        insertLesson.run(
+        await insertLesson.run(
           'Bài 1: Các hệ thức lượng trong tam giác vuông & Tỉ số lượng giác',
           'Hình học',
           'Hệ thống 5 công thức hệ thức lượng trong tam giác vuông cùng định nghĩa $\\sin, \\cos, \\tan, \\cot$ và các hệ thức lượng giác cơ bản.',
@@ -256,22 +256,22 @@ $$\\sin^2 \\alpha + \\cos^2 \\alpha = 1, \\quad \\tan \\alpha = \\frac{\\sin \\a
 /**
  * Nạp 4 chuyên đề bài giảng lý thuyết ôn thi vào 10 nếu chưa có
  */
-function seedSampleLessonsIfEmpty(db) {
-  seedSampleChaptersAndLessons(db);
+async function seedSampleLessonsIfEmpty(db) {
+  await seedSampleChaptersAndLessons(db);
 }
 
 /**
  * Khởi tạo dữ liệu mẫu ban đầu
  * TUYỆT ĐỐI KHÔNG XÓA DỮ LIỆU ĐANG CÓ
  */
-function seedDatabase(customDb) {
+async function seedDatabase(customDb) {
   const db = customDb || require('./db');
 
   // 1. Kiểm tra an toàn: Nếu đã có dữ liệu người dùng, KHÔNG XÓA mà chỉ bổ sung bài giảng nếu thiếu
-  const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get()?.count || 0;
+  const userCount = (await db.prepare('SELECT COUNT(*) AS count FROM users').get())?.count || 0;
   if (userCount > 0) {
     console.log('🛡️ Hệ thống đã có dữ liệu người dùng. Giữ nguyên toàn bộ dữ liệu hiện tại.');
-    seedSampleLessonsIfEmpty(db);
+    await seedSampleLessonsIfEmpty(db);
     return;
   }
 
@@ -316,22 +316,22 @@ function seedDatabase(customDb) {
     VALUES (?, ?, ?, ?, ?, ?)
   `);
 
-  const runSeed = db.transaction(() => {
+  const runSeed = db.transaction(async () => {
     // 1. Giáo viên Toán
-    insertUser.run('giaovien', teacherPasswordHash, 'Thầy Nguyễn Văn Toán', 'teacher', 'active', 0);
-    const teacher = db.prepare('SELECT id FROM users WHERE username = ?').get('giaovien');
+    await insertUser.run('giaovien', teacherPasswordHash, 'Thầy Nguyễn Văn Toán', 'teacher', 'active', 0);
+    const teacher = await db.prepare('SELECT id FROM users WHERE username = ?').get('giaovien');
 
     // 2. Đúng 3 học sinh: Giáp, Dũng, Huy
-    insertUser.run('nguyenminhgiap123', studentPasswordHash, 'Nguyễn Minh Giáp', 'student', 'active', 0);
-    insertUser.run('nguyentiendung123', studentPasswordHash, 'Nguyễn Tiến Dũng', 'student', 'active', 0);
-    insertUser.run('dinhquanghuy123', studentPasswordHash, 'Đinh Quang Huy', 'student', 'active', 0);
+    await insertUser.run('nguyenminhgiap123', studentPasswordHash, 'Nguyễn Minh Giáp', 'student', 'active', 0);
+    await insertUser.run('nguyentiendung123', studentPasswordHash, 'Nguyễn Tiến Dũng', 'student', 'active', 0);
+    await insertUser.run('dinhquanghuy123', studentPasswordHash, 'Đinh Quang Huy', 'student', 'active', 0);
 
-    const studentGiap = db.prepare('SELECT id FROM users WHERE username = ?').get('nguyenminhgiap123');
-    const studentDung = db.prepare('SELECT id FROM users WHERE username = ?').get('nguyentiendung123');
-    const studentHuy = db.prepare('SELECT id FROM users WHERE username = ?').get('dinhquanghuy123');
+    const studentGiap = await db.prepare('SELECT id FROM users WHERE username = ?').get('nguyenminhgiap123');
+    const studentDung = await db.prepare('SELECT id FROM users WHERE username = ?').get('nguyentiendung123');
+    const studentHuy = await db.prepare('SELECT id FROM users WHERE username = ?').get('dinhquanghuy123');
 
     // 3. Lớp học mẫu
-    const classRes = insertClass.run(
+    const classRes = await insertClass.run(
       'Lớp 9A - Ôn thi vào 10',
       'LOP9A2026',
       'Lớp luyện thi môn Toán vào lớp 10 THPT công lập',
@@ -340,9 +340,9 @@ function seedDatabase(customDb) {
     const classId = classRes.lastInsertRowid;
 
     // Thêm cả 3 học sinh vào lớp 9A
-    insertClassMember.run(classId, studentGiap.id);
-    insertClassMember.run(classId, studentDung.id);
-    insertClassMember.run(classId, studentHuy.id);
+    await insertClassMember.run(classId, studentGiap.id);
+    await insertClassMember.run(classId, studentDung.id);
+    await insertClassMember.run(classId, studentHuy.id);
 
     // 4. Đề thi Toán chia theo từng câu hỏi
     const questions1 = [
@@ -381,7 +381,7 @@ function seedDatabase(customDb) {
     const dueDate1 = new Date();
     dueDate1.setDate(dueDate1.getDate() + 7);
 
-    const res1 = insertAssignment.run(
+    const res1 = await insertAssignment.run(
       'Đề thi thử Toán vào 10 - Lần 1 (Đại số & Hình học)',
       JSON.stringify(questions1),
       10.0,
@@ -391,13 +391,14 @@ function seedDatabase(customDb) {
       teacher.id
     );
     const assign1Id = res1.lastInsertRowid;
-    insertAssignmentTarget.run(assign1Id, 'class', classId, null);
+    await insertAssignmentTarget.run(assign1Id, 'class', classId, null);
 
-    questions1.forEach((q, idx) => {
-      insertRubric.run(assign1Id, q.title, `Chấm điểm chi tiết ${q.title}`, q.score, idx + 1);
-    });
+    for (let idx = 0; idx < questions1.length; idx++) {
+      const q = questions1[idx];
+      await insertRubric.run(assign1Id, q.title, `Chấm điểm chi tiết ${q.title}`, q.score, idx + 1);
+    }
 
-    insertAuditLog.run(
+    await insertAuditLog.run(
       teacher.id,
       'SEED_DATABASE_QUESTIONS',
       'system',
@@ -407,16 +408,20 @@ function seedDatabase(customDb) {
     );
   });
 
-  runSeed();
+  await runSeed();
 
   // Nạp 4 bài giảng lý thuyết mẫu
-  seedSampleLessonsIfEmpty(db);
+  await seedSampleLessonsIfEmpty(db);
 
   console.log('✅ Nạp dữ liệu mẫu ban đầu thành công!');
 }
 
 if (require.main === module) {
-  seedDatabase();
+  const db = require('./db');
+  db.ready().then(() => seedDatabase(db)).catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
 }
 
 module.exports = seedDatabase;

@@ -2,9 +2,18 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { MAX_FILE_SIZE, ALLOWED_MIME_TYPES } = require('../config/constants');
+const { useDbStorage } = require('../services/fileStorageService');
 
-// Cấu hình lưu trữ
-const storage = multer.diskStorage({
+function makeSafeFilename(originalname) {
+  const ext = path.extname(originalname || '').toLowerCase();
+  const baseName = path
+    .basename(originalname || 'file', ext)
+    .replace(/[^a-zA-Z0-9_\-\u00C0-\u024F\u1EA0-\u1EF9]/g, '_');
+  const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+  return `${baseName}-${uniqueSuffix}${ext}`;
+}
+
+const diskStorage = multer.diskStorage({
   destination: function (req, file, cb) {
     let dest = path.join(__dirname, '../../uploads');
 
@@ -20,11 +29,7 @@ const storage = multer.diskStorage({
     cb(null, dest);
   },
   filename: function (req, file, cb) {
-    // Làm sạch tên file gốc
-    const ext = path.extname(file.originalname).toLowerCase();
-    const baseName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_\-\u00C0-\u024F\u1EA0-\u1EF9]/g, '_');
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, `${baseName}-${uniqueSuffix}${ext}`);
+    cb(null, makeSafeFilename(file.originalname));
   }
 });
 
@@ -37,10 +42,13 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
+// Khi chạy trên Vercel / Turso dùng memoryStorage để lưu vào bảng stored_files trong CSDL
+const storage = useDbStorage() ? multer.memoryStorage() : diskStorage;
+
 const upload = multer({
-  storage: storage,
+  storage,
   limits: { fileSize: MAX_FILE_SIZE },
-  fileFilter: fileFilter
+  fileFilter
 });
 
 module.exports = upload;

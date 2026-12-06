@@ -79,10 +79,10 @@ const STANDARD_CHAPTERS = [
 /**
  * Đồng bộ không ghi đè (chỉ bổ sung phần còn thiếu) 14 chương chuẩn và các bài giảng Slide HTML lý thuyết.
  */
-function syncTheorySlides(db) {
+async function syncTheorySlides(db) {
   try {
     if (!fs.existsSync(CATALOG_PATH)) return { insertedChapters: 0, insertedLessons: 0 };
-    const teacher = db.prepare("SELECT id FROM users WHERE role = 'teacher' ORDER BY id ASC LIMIT 1").get();
+    const teacher = await db.prepare("SELECT id FROM users WHERE role = 'teacher' ORDER BY id ASC LIMIT 1").get();
     if (!teacher) return { insertedChapters: 0, insertedLessons: 0 };
 
     const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf8'));
@@ -102,9 +102,9 @@ function syncTheorySlides(db) {
 
     const chapterMap = new Map();
     for (const ch of STANDARD_CHAPTERS) {
-      let row = getChapterByOrder.get(ch.order_index) || getChapterByTitle.get(ch.title);
+      let row = (await getChapterByOrder.get(ch.order_index)) || (await getChapterByTitle.get(ch.title));
       if (!row) {
-        const res = insertChapter.run(ch.title, ch.description, ch.order_index, teacher.id);
+        const res = await insertChapter.run(ch.title, ch.description, ch.order_index, teacher.id);
         row = { id: res.lastInsertRowid };
         insertedChapters += 1;
       }
@@ -117,16 +117,16 @@ function syncTheorySlides(db) {
       VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?, NULL, ?)
     `);
 
-    const runSync = db.transaction(() => {
+    const runSync = db.transaction(async () => {
       for (const item of catalog) {
         if (!item.html_filename || !item.chapter_order) continue;
         const chapterId = chapterMap.get(Number(item.chapter_order));
         if (!chapterId) continue;
 
-        const existing = findExistingSlide.get(item.html_filename);
+        const existing = await findExistingSlide.get(item.html_filename);
         if (existing) continue;
 
-        insertLesson.run(
+        await insertLesson.run(
           item.title,
           item.category || 'Đại số',
           item.summary || '',
@@ -141,7 +141,7 @@ function syncTheorySlides(db) {
       }
     });
 
-    runSync();
+    await runSync();
     if (insertedChapters > 0 || insertedLessons > 0) {
       console.log(`📚 Đã đồng bộ Slide Lý thuyết: +${insertedChapters} chương mới, +${insertedLessons} bài slide.`);
     }

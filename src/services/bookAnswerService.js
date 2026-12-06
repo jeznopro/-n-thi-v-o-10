@@ -64,7 +64,7 @@ function loadChapterData(chapterIdx) {
  * Nạp đáp án + lời giải chi tiết của 1 chương (bao gồm override do Giáo viên chỉnh sửa).
  * CHÚ Ý: Không bao giờ trả nguyên object này cho học sinh!
  */
-function loadChapterAnswers(chapterIdx, bookId = 'toan9_tap1') {
+async function loadChapterAnswers(chapterIdx, bookId = 'toan9_tap1') {
   const ansFile = path.join(BOOK_ANSWERS_DIR, `ch${Number(chapterIdx)}.json`);
   const altFile = path.join(BOOK_ANSWERS_DIR, `ch${Number(chapterIdx)}_answers.json`);
   let baseData = readJsonCached(altFile) || readJsonCached(ansFile) || {};
@@ -77,7 +77,7 @@ function loadChapterAnswers(chapterIdx, bookId = 'toan9_tap1') {
   // Nạp override từ SQLite book_answer_overrides (chỉ giữ câu thuộc chương này hoặc trùng key)
   try {
     const chPrefix = `ex_${Number(chapterIdx)}_`;
-    const rows = db.prepare(`
+    const rows = await db.prepare(`
       SELECT question_id, correct_answer_json, short_answer, solution, updated_at
       FROM book_answer_overrides
       WHERE book_id = ? AND question_id LIKE ?
@@ -190,8 +190,8 @@ function normalizeTfVal(v) {
  * Chấm tự động bài nộp 1 phần sách của học sinh.
  * Trả về studentGrading ĐÃ LÀM SẠCH (TUYỆT ĐỐI KHÔNG chứa solution hay đáp án tự luận).
  */
-function gradeExerciseSubmission(exercise, studentAnswers = {}, bookId = 'toan9_tap1') {
-  const chAnswers = loadChapterAnswers(exercise.chapterIdx, bookId);
+async function gradeExerciseSubmission(exercise, studentAnswers = {}, bookId = 'toan9_tap1') {
+  const chAnswers = await loadChapterAnswers(exercise.chapterIdx, bookId);
   const studentGrading = {};
   let autoTotal = 0;
   let autoCorrect = 0;
@@ -342,12 +342,12 @@ function gradeExerciseSubmission(exercise, studentAnswers = {}, bookId = 'toan9_
   };
 }
 
-function saveAnswerOverride(bookId, questionId, { correctAnswer, shortAnswer, solution }, teacherId) {
+async function saveAnswerOverride(bookId, questionId, { correctAnswer, shortAnswer, solution }, teacherId) {
   const serializedCorrect = (correctAnswer !== undefined && correctAnswer !== null)
     ? (typeof correctAnswer === 'string' ? JSON.stringify(correctAnswer) : JSON.stringify(correctAnswer))
     : null;
 
-  db.prepare(`
+  await db.prepare(`
     INSERT INTO book_answer_overrides (book_id, question_id, correct_answer_json, short_answer, solution, updated_by, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(book_id, question_id)
@@ -369,7 +369,7 @@ function saveAnswerOverride(bookId, questionId, { correctAnswer, shortAnswer, so
   // Trả về bản ghi đã ghép
   const match = String(questionId).match(/^ex_(\d+)_/);
   if (match) {
-    const chAnswers = loadChapterAnswers(Number(match[1]), bookId || 'toan9_tap1');
+    const chAnswers = await loadChapterAnswers(Number(match[1]), bookId || 'toan9_tap1');
     return chAnswers[questionId] || null;
   }
   return { correctAnswer, shortAnswer, solution, overridden: true };

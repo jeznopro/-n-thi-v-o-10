@@ -2,13 +2,14 @@ const db = require('../database/db');
 const { logAction } = require('../utils/logger');
 const { cleanHtml } = require('../middlewares/sanitize');
 const { parseWordFile } = require('../utils/wordParser');
+const { saveUploadedFile } = require('../services/fileStorageService');
 
 /**
  * Lấy danh sách bài tập dành cho Giáo viên
  */
-function getTeacherAssignments(req, res, next) {
+async function getTeacherAssignments(req, res, next) {
   try {
-    const assignments = db.prepare(`
+    const assignments = await db.prepare(`
       SELECT a.*,
         c.title AS chapter_title,
         c.order_index AS chapter_order,
@@ -37,7 +38,7 @@ function getTeacherAssignments(req, res, next) {
 /**
  * Lấy danh sách bài tập dành cho Học sinh
  */
-function getStudentAssignments(req, res, next) {
+async function getStudentAssignments(req, res, next) {
   try {
     const studentId = req.user.id;
     const { status } = req.query; // filter: not_started, in_progress, submitted, graded
@@ -61,7 +62,7 @@ function getStudentAssignments(req, res, next) {
       ORDER BY COALESCE(c.order_index, 999) ASC, a.due_date ASC
     `;
 
-    let assignments = db.prepare(query).all(studentId, studentId, studentId, studentId);
+    let assignments = await db.prepare(query).all(studentId, studentId, studentId, studentId);
 
     // Tính trạng thái chuẩn hóa
     assignments = assignments.map(a => {
@@ -102,12 +103,12 @@ function getStudentAssignments(req, res, next) {
 /**
  * Lấy chi tiết một bài tập (theo ID)
  */
-function getAssignmentById(req, res, next) {
+async function getAssignmentById(req, res, next) {
   try {
     const { id } = req.params;
     const user = req.user;
 
-    const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(id);
+    const assignment = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(id);
     if (!assignment) {
       return res.status(404).json({
         success: false,
@@ -116,10 +117,10 @@ function getAssignmentById(req, res, next) {
     }
 
     // Tiêu chí chấm điểm (Rubric)
-    const rubrics = db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(id);
+    const rubrics = await db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(id);
 
     // Tệp đính kèm đề bài
-    const attachments = db.prepare(`
+    const attachments = await db.prepare(`
       SELECT * FROM attachments
       WHERE entity_type = 'assignment' AND entity_id = ?
     `).all(id);
@@ -129,7 +130,7 @@ function getAssignmentById(req, res, next) {
     let submissionInfo = null;
 
     if (user.role === 'student') {
-      const target = db.prepare(`
+      const target = await db.prepare(`
         SELECT at.custom_content
         FROM assignment_targets at
         LEFT JOIN class_members cm ON at.target_type = 'class' AND at.target_id = cm.class_id
@@ -149,7 +150,7 @@ function getAssignmentById(req, res, next) {
         studentContent = target.custom_content;
       }
 
-      submissionInfo = db.prepare(`
+      submissionInfo = await db.prepare(`
         SELECT s.*, g.total_score, g.feedback, g.rubric_breakdown
         FROM submissions s
         LEFT JOIN grades g ON s.id = g.submission_id
@@ -161,7 +162,7 @@ function getAssignmentById(req, res, next) {
     // Đối tượng được giao (dành cho Giáo viên)
     let targets = [];
     if (user.role === 'teacher') {
-      targets = db.prepare('SELECT * FROM assignment_targets WHERE assignment_id = ?').all(id);
+      targets = await db.prepare('SELECT * FROM assignment_targets WHERE assignment_id = ?').all(id);
     }
 
     return res.json({
@@ -183,7 +184,7 @@ function getAssignmentById(req, res, next) {
 /**
  * Tạo bài tập mới (Giáo viên)
  */
-function createAssignment(req, res, next) {
+async function createAssignment(req, res, next) {
   try {
     const {
       title,
@@ -207,8 +208,8 @@ function createAssignment(req, res, next) {
     const cleanContent = cleanHtml(content);
     const dueDateVal = due_date && String(due_date).trim() ? String(due_date).trim() : null;
 
-    const tx = db.transaction(() => {
-      const resAssign = db.prepare(`
+    const tx = db.transaction(async () => {
+      const resAssign = await db.prepare(`
         INSERT INTO assignments (title, content, max_score, time_limit_minutes, due_date, allow_resubmit, chapter_id, created_by)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
@@ -232,7 +233,7 @@ function createAssignment(req, res, next) {
 
       const targetList = Array.isArray(targets) ? targets : JSON.parse(targets || '[]');
       for (const t of targetList) {
-        insertTargetStmt.run(
+        await insertTargetStmt.run(
           assignmentId,
           t.type,
           parseInt(t.id, 10),
@@ -247,15 +248,16 @@ function createAssignment(req, res, next) {
       `);
 
       const rubricList = Array.isArray(rubrics) ? rubrics : JSON.parse(rubrics || '[]');
-      rubricList.forEach((r, idx) => {
-        insertRubricStmt.run(
+      for (let idx = 0; idx < rubricList.length; idx++) {
+        const r = rubricList[idx];
+        await insertRubricStmt.run(
           assignmentId,
           r.criteria_name.trim(),
           r.description ? r.description.trim() : null,
           parseFloat(r.max_score) || 0,
           idx + 1
         );
-      });
+      }
 
       // 3. Xử lý file đính kèm nếu có upload
       if (req.files && req.files.length > 0) {
@@ -265,8 +267,14 @@ function createAssignment(req, res, next) {
         `);
 
         for (const file of req.files) {
-          const relPath = '/uploads/assignments/' + file.filename;
-          insertAttStmt.run(
+          const relPath = await saveUploadedFile({
+            folder: 'assignments',
+            filename: file.filename || `${Date.now()}-${file.originalname}`,
+            buffer: file.buffer,
+            diskPath: file.path,
+            mimeType: file.mimetype
+          });
+          await insertAttStmt.run(
             assignmentId,
             file.originalname,
             relPath,
@@ -277,7 +285,7 @@ function createAssignment(req, res, next) {
         }
       }
 
-      logAction({
+      await logAction({
         userId: req.user.id,
         action: 'CREATE_ASSIGNMENT',
         targetType: 'assignments',
@@ -289,7 +297,7 @@ function createAssignment(req, res, next) {
       return assignmentId;
     });
 
-    const createdId = tx();
+    const createdId = await tx();
 
     return res.json({
       success: true,
@@ -304,11 +312,11 @@ function createAssignment(req, res, next) {
 /**
  * Xóa bài tập
  */
-function deleteAssignment(req, res, next) {
+async function deleteAssignment(req, res, next) {
   try {
     const { id } = req.params;
 
-    const result = db.prepare('DELETE FROM assignments WHERE id = ?').run(id);
+    const result = await db.prepare('DELETE FROM assignments WHERE id = ?').run(id);
     if (result.changes === 0) {
       return res.status(404).json({
         success: false,
@@ -316,7 +324,7 @@ function deleteAssignment(req, res, next) {
       });
     }
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'DELETE_ASSIGNMENT',
       targetType: 'assignments',
@@ -336,7 +344,7 @@ function deleteAssignment(req, res, next) {
 /**
  * Cập nhật bài tập (Giáo viên)
  */
-function updateAssignment(req, res, next) {
+async function updateAssignment(req, res, next) {
   try {
     const { id } = req.params;
     const {
@@ -351,7 +359,7 @@ function updateAssignment(req, res, next) {
       rubrics
     } = req.body;
 
-    const existing = db.prepare('SELECT * FROM assignments WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy bài tập.' });
     }
@@ -382,8 +390,8 @@ function updateAssignment(req, res, next) {
       chapterIdVal = (chapter_id && String(chapter_id).trim() !== '') ? parseInt(chapter_id, 10) : null;
     }
 
-    const tx = db.transaction(() => {
-      db.prepare(`
+    const tx = db.transaction(async () => {
+      await db.prepare(`
         UPDATE assignments
         SET title = ?,
             content = ?,
@@ -407,14 +415,14 @@ function updateAssignment(req, res, next) {
 
       // Cập nhật targets nếu được gửi lên
       if (targets !== undefined) {
-        db.prepare('DELETE FROM assignment_targets WHERE assignment_id = ?').run(id);
+        await db.prepare('DELETE FROM assignment_targets WHERE assignment_id = ?').run(id);
         const insertTargetStmt = db.prepare(`
           INSERT INTO assignment_targets (assignment_id, target_type, target_id, custom_content)
           VALUES (?, ?, ?, ?)
         `);
         const targetList = Array.isArray(targets) ? targets : JSON.parse(targets || '[]');
         for (const t of targetList) {
-          insertTargetStmt.run(
+          await insertTargetStmt.run(
             id,
             t.type,
             parseInt(t.id, 10),
@@ -425,24 +433,25 @@ function updateAssignment(req, res, next) {
 
       // Cập nhật rubrics nếu được gửi lên
       if (rubrics !== undefined) {
-        db.prepare('DELETE FROM rubrics WHERE assignment_id = ?').run(id);
+        await db.prepare('DELETE FROM rubrics WHERE assignment_id = ?').run(id);
         const insertRubricStmt = db.prepare(`
           INSERT INTO rubrics (assignment_id, criteria_name, description, max_score, order_index)
           VALUES (?, ?, ?, ?, ?)
         `);
         const rubricList = Array.isArray(rubrics) ? rubrics : JSON.parse(rubrics || '[]');
-        rubricList.forEach((r, idx) => {
-          insertRubricStmt.run(
+        for (let idx = 0; idx < rubricList.length; idx++) {
+          const r = rubricList[idx];
+          await insertRubricStmt.run(
             id,
             r.criteria_name.trim(),
             r.description ? r.description.trim() : null,
             parseFloat(r.max_score) || 0,
             idx + 1
           );
-        });
+        }
       }
 
-      logAction({
+      await logAction({
         userId: req.user.id,
         action: 'UPDATE_ASSIGNMENT',
         targetType: 'assignments',
@@ -452,7 +461,7 @@ function updateAssignment(req, res, next) {
       });
     });
 
-    tx();
+    await tx();
 
     return res.json({ success: true, message: 'Cập nhật bài tập thành công!' });
   } catch (error) {
@@ -472,9 +481,9 @@ async function importFromWord(req, res, next) {
       });
     }
 
-    const parsed = await parseWordFile(req.file.path, req.file.originalname);
+    const parsed = await parseWordFile(req.file.buffer || req.file.path, req.file.originalname);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'IMPORT_ASSIGNMENT_WORD',
       targetType: 'assignments',
@@ -511,7 +520,7 @@ async function aiParseExam(req, res, next) {
     const { parseExamWithAi } = require('../services/aiService');
     const result = await parseExamWithAi(rawText);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'AI_PARSE_EXAM',
       targetType: 'assignments',

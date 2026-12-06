@@ -7,7 +7,7 @@ const { logAction } = require('../utils/logger');
  */
 async function getSettings(req, res, next) {
   try {
-    const config = aiService.getAiConfig();
+    const config = await aiService.getAiConfig();
     return res.json({
       success: true,
       config: {
@@ -33,9 +33,9 @@ async function updateSettings(req, res, next) {
   try {
     const { provider, apiKey, model, baseUrl, tutorPersona } = req.body;
 
-    const updated = aiService.saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona });
+    const updated = await aiService.saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona });
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'UPDATE_AI_SETTINGS',
       targetType: 'system_settings',
@@ -100,7 +100,7 @@ async function generateQuestions(req, res, next) {
       notes
     });
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'AI_GENERATE_QUESTIONS',
       targetType: 'assignments',
@@ -130,7 +130,7 @@ async function reviewSubmission(req, res, next) {
 
     const result = await aiService.reviewSubmissionWithAi(submissionId);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'AI_REVIEW_SUBMISSION',
       targetType: 'submissions',
@@ -171,14 +171,14 @@ async function getHint(req, res, next) {
       try {
         let submissionId = null;
         if (assignmentId) {
-          const sub = db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
+          const sub = await db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
           if (sub) submissionId = sub.id;
         }
 
         const type = hintType === 'steps' ? 'hint_steps' : 'hint_idea';
         const promptDesc = `Yêu cầu gợi ý [${hintType === 'steps' ? 'Cách làm / Các bước' : 'Ý tưởng tiếp cận'}]${studentAnswer ? ` (Bài làm hiện tại: "${studentAnswer.substring(0, 150)}")` : ''}`;
 
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO ai_interactions (user_id, assignment_id, submission_id, interaction_type, question_index, question_title, prompt_text, response_text, source)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
@@ -226,7 +226,7 @@ async function tutorChat(req, res, next) {
       studentAnswer
     });
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'AI_TUTOR_CHAT',
       targetType: 'questions',
@@ -239,11 +239,11 @@ async function tutorChat(req, res, next) {
       try {
         let submissionId = null;
         if (assignmentId) {
-          const sub = db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
+          const sub = await db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
           if (sub) submissionId = sub.id;
         }
 
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO ai_interactions (user_id, assignment_id, submission_id, interaction_type, question_index, question_title, prompt_text, response_text, source)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
@@ -292,11 +292,11 @@ async function explainSolution(req, res, next) {
       try {
         let submissionId = null;
         if (assignmentId) {
-          const sub = db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
+          const sub = await db.prepare('SELECT id FROM submissions WHERE assignment_id = ? AND student_id = ? ORDER BY attempt_number DESC LIMIT 1').get(assignmentId, req.user.id);
           if (sub) submissionId = sub.id;
         }
 
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO ai_interactions (user_id, assignment_id, submission_id, interaction_type, question_index, question_title, prompt_text, response_text, source)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
@@ -353,8 +353,8 @@ async function getInteractions(req, res, next) {
     query += ` ORDER BY ai.created_at DESC LIMIT ? OFFSET ?`;
     params.push(parseInt(limit, 10), parseInt(offset, 10));
 
-    const interactions = db.prepare(query).all(...params);
-    const totalCount = db.prepare('SELECT COUNT(*) AS count FROM ai_interactions').get().count;
+    const interactions = await db.prepare(query).all(...params);
+    const totalCount = (await db.prepare('SELECT COUNT(*) AS count FROM ai_interactions').get()).count;
 
     return res.json({
       success: true,
@@ -379,7 +379,7 @@ async function getMyInteractions(req, res, next) {
       });
     }
 
-    const interactions = db.prepare(`
+    const interactions = await db.prepare(`
       SELECT * FROM ai_interactions
       WHERE user_id = ? AND assignment_id = ?
       ORDER BY created_at ASC

@@ -4,7 +4,7 @@ const db = require('../database/db');
  * Tra cứu tiến độ học tập và điểm số dành cho Phụ huynh
  * Cho phép phụ huynh nhập Mã học sinh (username) để theo dõi bài tập
  */
-function lookupStudentProgress(req, res, next) {
+async function lookupStudentProgress(req, res, next) {
   try {
     const studentCode = (req.params.code || req.query.code || '').trim();
 
@@ -16,7 +16,7 @@ function lookupStudentProgress(req, res, next) {
     }
 
     // Tìm học sinh theo username hoặc mã
-    const student = db.prepare(`
+    const student = await db.prepare(`
       SELECT id, username, full_name, status, created_at
       FROM users
       WHERE role = 'student' AND (LOWER(username) = LOWER(?) OR id = ?)
@@ -31,7 +31,7 @@ function lookupStudentProgress(req, res, next) {
     }
 
     // Lấy thông tin lớp học
-    const classes = db.prepare(`
+    const classes = await db.prepare(`
       SELECT c.id, c.name, c.code
       FROM classes c
       JOIN class_members cm ON c.id = cm.class_id
@@ -39,7 +39,7 @@ function lookupStudentProgress(req, res, next) {
     `).all(student.id);
 
     // Lấy danh sách toàn bộ bài tập được giao cho học sinh này
-    const assignments = db.prepare(`
+    const assignments = await db.prepare(`
       SELECT DISTINCT 
         a.id AS assignment_id,
         a.title,

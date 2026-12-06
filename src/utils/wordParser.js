@@ -119,36 +119,37 @@ function cleanFilename(filename) {
  * @param {string} filePath 
  * @param {string} originalFilename 
  */
-async function parseWordFile(filePath, originalFilename = '') {
-  const uploadsDir = path.join(__dirname, '../../public/uploads/assignments');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
+async function parseWordFile(fileInput, originalFilename = '') {
+  const { saveUploadedFile } = require('../services/fileStorageService');
 
   let imgCounter = 0;
   const imageOptions = {
     convertImage: mammoth.images.inline(function(element) {
       imgCounter++;
-      const ext = (element.contentType && (element.contentType.includes('jpeg') || element.contentType.includes('jpg'))) ? 'jpg' : 'png';
+      const mimeType = element.contentType || 'image/png';
+      const ext = (mimeType.includes('jpeg') || mimeType.includes('jpg')) ? 'jpg' : 'png';
       const filename = `word_img_${Date.now()}_${imgCounter}.${ext}`;
-      const diskPath = path.join(uploadsDir, filename);
-      const webPath = `/uploads/assignments/${filename}`;
 
-      return element.read().then(function(buffer) {
+      return element.read().then(async function(buffer) {
         try {
-          fs.writeFileSync(diskPath, buffer);
+          const webPath = await saveUploadedFile({
+            folder: 'assignments',
+            filename,
+            buffer,
+            mimeType
+          });
+          return { src: webPath };
         } catch (eWrite) {
-          console.warn('Lỗi ghi ảnh từ Word:', eWrite.message);
+          console.warn('Lỗi lưu ảnh từ Word:', eWrite.message);
+          return { src: `/uploads/assignments/${filename}` };
         }
-        return {
-          src: webPath
-        };
       });
     })
   };
 
-  // 1. Chuyển đổi Word sang HTML kèm lưu toàn bộ ảnh ra thư mục uploads
-  const htmlRes = await mammoth.convertToHtml({ path: filePath }, imageOptions);
+  // 1. Chuyển đổi Word sang HTML kèm lưu toàn bộ ảnh (hỗ trợ cả Buffer lẫn đường dẫn file)
+  const mammothInput = Buffer.isBuffer(fileInput) ? { buffer: fileInput } : { path: fileInput };
+  const htmlRes = await mammoth.convertToHtml(mammothInput, imageOptions);
   let htmlContent = htmlRes.value || '';
 
   // Chuyển thẻ img sang markdown hình ảnh để AI và giao diện nhận diện chuẩn

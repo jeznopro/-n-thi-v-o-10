@@ -6,12 +6,12 @@ const { cleanHtml } = require('../middlewares/sanitize');
 /**
  * Lấy danh sách nộp bài của một bài tập (Giáo viên)
  */
-function getSubmissionsByAssignment(req, res, next) {
+async function getSubmissionsByAssignment(req, res, next) {
   try {
     const { assignmentId } = req.params;
     const { status } = req.query; // all, submitted, graded, not_submitted, late
 
-    const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
+    const assignment = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
     if (!assignment) {
       return res.status(404).json({
         success: false,
@@ -20,7 +20,7 @@ function getSubmissionsByAssignment(req, res, next) {
     }
 
     // 1. Lấy danh sách tất cả học sinh được giao bài này
-    const assignedStudents = db.prepare(`
+    const assignedStudents = await db.prepare(`
       SELECT DISTINCT u.id AS student_id, u.username, u.full_name, c.name AS class_name
       FROM users u
       LEFT JOIN class_members cm ON u.id = cm.student_id
@@ -34,7 +34,7 @@ function getSubmissionsByAssignment(req, res, next) {
 
     // 2. Lấy thông tin bài nộp mới nhất của từng học sinh
     const submissionMap = new Map();
-    const subList = db.prepare(`
+    const subList = await db.prepare(`
       SELECT s.*, g.total_score, g.feedback, g.rubric_breakdown, g.graded_at
       FROM submissions s
       LEFT JOIN grades g ON s.id = g.submission_id
@@ -104,11 +104,11 @@ function getSubmissionsByAssignment(req, res, next) {
 /**
  * Xem chi tiết bài nộp để tiến hành chấm điểm
  */
-function getSubmissionDetail(req, res, next) {
+async function getSubmissionDetail(req, res, next) {
   try {
     const { submissionId } = req.params;
 
-    const submission = db.prepare(`
+    const submission = await db.prepare(`
       SELECT s.*, u.full_name AS student_name, u.username AS student_username,
              a.title AS assignment_title, a.content AS assignment_content,
              a.max_score AS assignment_max_score, a.due_date, a.allow_resubmit
@@ -126,20 +126,20 @@ function getSubmissionDetail(req, res, next) {
     }
 
     // Tiêu chí chấm Rubric của đề bài
-    const rubrics = db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(submission.assignment_id);
+    const rubrics = await db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(submission.assignment_id);
 
     // Điểm số đã chấm (nếu có)
-    const grade = db.prepare('SELECT * FROM grades WHERE submission_id = ?').get(submissionId);
+    const grade = await db.prepare('SELECT * FROM grades WHERE submission_id = ?').get(submissionId);
 
     // Tệp đính kèm học sinh nộp (ảnh chụp bài giải, file)
-    const attachments = db.prepare(`
+    const attachments = await db.prepare(`
       SELECT * FROM attachments WHERE entity_type = 'submission' AND entity_id = ?
     `).all(submissionId);
 
     // Lịch sử hỏi AI của học sinh trong bài tập này
     let aiInteractions = [];
     try {
-      aiInteractions = db.prepare(`
+      aiInteractions = await db.prepare(`
         SELECT * FROM ai_interactions
         WHERE user_id = ? AND assignment_id = ?
         ORDER BY question_index ASC, created_at ASC
@@ -166,13 +166,13 @@ function getSubmissionDetail(req, res, next) {
 /**
  * Chấm điểm bài làm theo rubric và nhận xét
  */
-function gradeSubmission(req, res, next) {
+async function gradeSubmission(req, res, next) {
   try {
     const teacherId = req.user.id;
     const { submissionId } = req.params;
     const { rubric_scores = [], feedback = '' } = req.body;
 
-    const submission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId);
+    const submission = await db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId);
     if (!submission) {
       return res.status(404).json({
         success: false,
@@ -195,8 +195,8 @@ function gradeSubmission(req, res, next) {
     const cleanFeedback = cleanHtml(feedback);
     const breakdownJson = JSON.stringify(rubricScoresList);
 
-    const tx = db.transaction(() => {
-      db.prepare(`
+    const tx = db.transaction(async () => {
+      await db.prepare(`
         INSERT INTO grades (submission_id, teacher_id, total_score, feedback, rubric_breakdown, graded_at)
         VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON CONFLICT(submission_id) DO UPDATE SET
@@ -207,12 +207,12 @@ function gradeSubmission(req, res, next) {
           graded_at = CURRENT_TIMESTAMP
       `).run(submissionId, teacherId, totalScore, cleanFeedback, breakdownJson);
 
-      db.prepare(`
+      await db.prepare(`
         UPDATE submissions SET status = 'graded', updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(submissionId);
 
-      logAction({
+      await logAction({
         userId: teacherId,
         action: 'GRADE_SUBMISSION',
         targetType: 'submissions',
@@ -222,7 +222,7 @@ function gradeSubmission(req, res, next) {
       });
     });
 
-    tx();
+    await tx();
 
     return res.json({
       success: true,
@@ -236,13 +236,13 @@ function gradeSubmission(req, res, next) {
 /**
  * Yêu cầu học sinh làm lại bài (cho phép nộp lần 2)
  */
-function requestResubmission(req, res, next) {
+async function requestResubmission(req, res, next) {
   try {
     const teacherId = req.user.id;
     const { submissionId } = req.params;
     const { reason = '' } = req.body;
 
-    const submission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId);
+    const submission = await db.prepare('SELECT * FROM submissions WHERE id = ?').get(submissionId);
     if (!submission) {
       return res.status(404).json({
         success: false,
@@ -250,13 +250,13 @@ function requestResubmission(req, res, next) {
       });
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE submissions
       SET status = 'resubmission_requested', updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(submissionId);
 
-    logAction({
+    await logAction({
       userId: teacherId,
       action: 'REQUEST_RESUBMISSION',
       targetType: 'submissions',
@@ -281,7 +281,7 @@ async function exportGradebook(req, res, next) {
   try {
     const { assignmentId } = req.params;
 
-    const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
+    const assignment = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
     if (!assignment) {
       return res.status(404).json({
         success: false,
@@ -289,10 +289,10 @@ async function exportGradebook(req, res, next) {
       });
     }
 
-    const rubrics = db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(assignmentId);
+    const rubrics = await db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(assignmentId);
 
     // Lấy danh sách học sinh kèm điểm
-    const assignedStudents = db.prepare(`
+    const assignedStudents = await db.prepare(`
       SELECT DISTINCT u.id AS student_id, u.username, u.full_name, c.name AS class_name
       FROM users u
       LEFT JOIN class_members cm ON u.id = cm.student_id
@@ -305,7 +305,7 @@ async function exportGradebook(req, res, next) {
     `).all(assignmentId);
 
     const submissionMap = new Map();
-    const subList = db.prepare(`
+    const subList = await db.prepare(`
       SELECT s.*, g.total_score, g.feedback, g.rubric_breakdown
       FROM submissions s
       LEFT JOIN grades g ON s.id = g.submission_id

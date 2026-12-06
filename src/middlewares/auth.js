@@ -8,7 +8,7 @@ const JWT_SECRET = process.env.JWT_SECRET || 'essay_system_secure_jwt_secret_key
 /**
  * Xác thực phiên đăng nhập người dùng từ Cookie hoặc Header
  */
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   let token = null;
 
   // 1. Kiểm tra trong HttpOnly Cookie
@@ -31,7 +31,7 @@ function authenticate(req, res, next) {
     const decoded = jwt.verify(token, JWT_SECRET);
 
     // Kiểm tra trạng thái người dùng trong database
-    const user = db.prepare(`
+    const user = await db.prepare(`
       SELECT id, username, full_name, role, status, must_change_password
       FROM users WHERE id = ?
     `).get(decoded.id);

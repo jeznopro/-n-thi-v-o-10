@@ -7,15 +7,15 @@ const fs = require('fs');
 /**
  * Thống kê tổng quan cho màn hình Dashboard Giáo viên
  */
-function getDashboardStats(req, res, next) {
+async function getDashboardStats(req, res, next) {
   try {
-    const totalStudents = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'student'").get().count;
-    const totalClasses = db.prepare("SELECT COUNT(*) AS count FROM classes").get().count;
-    const totalAssignments = db.prepare("SELECT COUNT(*) AS count FROM assignments").get().count;
-    const pendingGrading = db.prepare("SELECT COUNT(*) AS count FROM submissions WHERE status = 'submitted'").get().count;
+    const totalStudents = (await db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'student'").get()).count;
+    const totalClasses = (await db.prepare("SELECT COUNT(*) AS count FROM classes").get()).count;
+    const totalAssignments = (await db.prepare("SELECT COUNT(*) AS count FROM assignments").get()).count;
+    const pendingGrading = (await db.prepare("SELECT COUNT(*) AS count FROM submissions WHERE status = 'submitted'").get()).count;
 
     // Lấy 5 hoạt động gần nhất
-    const recentLogs = db.prepare(`
+    const recentLogs = await db.prepare(`
       SELECT al.*, u.full_name, u.username
       FROM audit_logs al
       LEFT JOIN users u ON al.user_id = u.id
@@ -40,7 +40,7 @@ function getDashboardStats(req, res, next) {
 /**
  * Lấy danh sách toàn bộ học sinh
  */
-function getStudents(req, res, next) {
+async function getStudents(req, res, next) {
   try {
     const { search, class_id } = req.query;
 
@@ -66,7 +66,7 @@ function getStudents(req, res, next) {
 
     query += ` ORDER BY u.id DESC`;
 
-    const students = db.prepare(query).all(...params);
+    const students = await db.prepare(query).all(...params);
 
     return res.json({
       success: true,
@@ -80,7 +80,7 @@ function getStudents(req, res, next) {
 /**
  * Tạo một tài khoản học sinh mới
  */
-function createStudent(req, res, next) {
+async function createStudent(req, res, next) {
   try {
     const { username, full_name, password, class_id } = req.body;
     const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
@@ -93,7 +93,7 @@ function createStudent(req, res, next) {
     }
 
     const normUsername = username.trim().toLowerCase();
-    const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(normUsername);
+    const existing = await db.prepare('SELECT id FROM users WHERE username = ?').get(normUsername);
     if (existing) {
       return res.status(400).json({
         success: false,
@@ -104,7 +104,7 @@ function createStudent(req, res, next) {
     const rawPassword = password && password.trim() ? password.trim() : 'Hocsinh@123';
     const passwordHash = bcrypt.hashSync(rawPassword, 10);
 
-    const result = db.prepare(`
+    const result = await db.prepare(`
       INSERT INTO users (username, password_hash, full_name, role, status, must_change_password)
       VALUES (?, ?, ?, 'student', 'active', 0)
     `).run(normUsername, passwordHash, full_name.trim());
@@ -113,13 +113,13 @@ function createStudent(req, res, next) {
 
     // Gán vào lớp nếu có chọn
     if (class_id) {
-      db.prepare(`
+      await db.prepare(`
         INSERT OR IGNORE INTO class_members (class_id, student_id)
         VALUES (?, ?)
       `).run(class_id, studentId);
     }
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'CREATE_STUDENT',
       targetType: 'users',
@@ -145,7 +145,7 @@ function createStudent(req, res, next) {
 /**
  * Cập nhật thông tin học sinh
  */
-function updateStudent(req, res, next) {
+async function updateStudent(req, res, next) {
   try {
     const { id } = req.params;
     const { username, full_name, class_id } = req.body;
@@ -158,7 +158,7 @@ function updateStudent(req, res, next) {
       });
     }
 
-    const currentStudent = db.prepare("SELECT * FROM users WHERE id = ? AND role = 'student'").get(id);
+    const currentStudent = await db.prepare("SELECT * FROM users WHERE id = ? AND role = 'student'").get(id);
     if (!currentStudent) {
       return res.status(404).json({
         success: false,
@@ -170,7 +170,7 @@ function updateStudent(req, res, next) {
     if (username && username.trim()) {
       newUsername = username.trim().toLowerCase();
       // Kiểm tra xem tên đăng nhập mới có bị trùng với tài khoản khác không
-      const existing = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(newUsername, id);
+      const existing = await db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(newUsername, id);
       if (existing) {
         return res.status(400).json({
           success: false,
@@ -179,20 +179,20 @@ function updateStudent(req, res, next) {
       }
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE users SET username = ?, full_name = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND role = 'student'
     `).run(newUsername, full_name.trim(), id);
 
     // Cập nhật lớp học
     if (class_id !== undefined) {
-      db.prepare('DELETE FROM class_members WHERE student_id = ?').run(id);
+      await db.prepare('DELETE FROM class_members WHERE student_id = ?').run(id);
       if (class_id) {
-        db.prepare('INSERT INTO class_members (class_id, student_id) VALUES (?, ?)').run(class_id, id);
+        await db.prepare('INSERT INTO class_members (class_id, student_id) VALUES (?, ?)').run(class_id, id);
       }
     }
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'UPDATE_STUDENT',
       targetType: 'users',
@@ -218,12 +218,12 @@ function updateStudent(req, res, next) {
 /**
  * Khóa hoặc mở khóa tài khoản học sinh
  */
-function toggleLockStudent(req, res, next) {
+async function toggleLockStudent(req, res, next) {
   try {
     const { id } = req.params;
     const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
 
-    const student = db.prepare("SELECT id, status, username FROM users WHERE id = ? AND role = 'student'").get(id);
+    const student = await db.prepare("SELECT id, status, username FROM users WHERE id = ? AND role = 'student'").get(id);
     if (!student) {
       return res.status(404).json({
         success: false,
@@ -232,9 +232,9 @@ function toggleLockStudent(req, res, next) {
     }
 
     const newStatus = student.status === 'active' ? 'locked' : 'active';
-    db.prepare('UPDATE users SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newStatus, id);
+    await db.prepare('UPDATE users SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(newStatus, id);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: newStatus === 'locked' ? 'LOCK_STUDENT' : 'UNLOCK_STUDENT',
       targetType: 'users',
@@ -256,7 +256,7 @@ function toggleLockStudent(req, res, next) {
 /**
  * Đặt lại mật khẩu cho học sinh
  */
-function resetStudentPassword(req, res, next) {
+async function resetStudentPassword(req, res, next) {
   try {
     const { id } = req.params;
     const { new_password } = req.body;
@@ -265,7 +265,7 @@ function resetStudentPassword(req, res, next) {
     const defaultPwd = new_password && new_password.trim() ? new_password.trim() : 'Hocsinh@123';
     const passwordHash = bcrypt.hashSync(defaultPwd, 10);
 
-    const result = db.prepare(`
+    const result = await db.prepare(`
       UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND role = 'student'
     `).run(passwordHash, id);
@@ -277,7 +277,7 @@ function resetStudentPassword(req, res, next) {
       });
     }
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'RESET_PASSWORD_STUDENT',
       targetType: 'users',
@@ -297,12 +297,12 @@ function resetStudentPassword(req, res, next) {
 /**
  * Xóa học sinh khỏi hệ thống
  */
-function deleteStudent(req, res, next) {
+async function deleteStudent(req, res, next) {
   try {
     const { id } = req.params;
     const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
 
-    const result = db.prepare("DELETE FROM users WHERE id = ? AND role = 'student'").run(id);
+    const result = await db.prepare("DELETE FROM users WHERE id = ? AND role = 'student'").run(id);
     if (result.changes === 0) {
       return res.status(404).json({
         success: false,
@@ -310,7 +310,7 @@ function deleteStudent(req, res, next) {
       });
     }
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'DELETE_STUDENT',
       targetType: 'users',
@@ -353,10 +353,10 @@ async function importStudents(req, res, next) {
       });
     }
 
-    const students = await parseStudentsFromExcel(req.file.path);
+    const students = await parseStudentsFromExcel(req.file.buffer || req.file.path, req.file.originalname);
 
     // Xóa file tạm sau khi đọc xong
-    if (fs.existsSync(req.file.path)) {
+    if (req.file.path && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
 
@@ -379,10 +379,10 @@ async function importStudents(req, res, next) {
     const findClassStmt = db.prepare('SELECT id FROM classes WHERE code = ? OR name = ?');
     const insertMemberStmt = db.prepare('INSERT OR IGNORE INTO class_members (class_id, student_id) VALUES (?, ?)');
 
-    const tx = db.transaction(() => {
+    const tx = db.transaction(async () => {
       for (const item of students) {
         const normUsername = item.username.trim().toLowerCase();
-        const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(normUsername);
+        const existing = await db.prepare('SELECT id FROM users WHERE username = ?').get(normUsername);
 
         let studentId = null;
 
@@ -392,24 +392,24 @@ async function importStudents(req, res, next) {
         } else {
           const rawPwd = item.password || 'Hocsinh@123';
           const pwdHash = bcrypt.hashSync(rawPwd, 10);
-          const res = insertUserStmt.run(normUsername, pwdHash, item.full_name);
+          const res = await insertUserStmt.run(normUsername, pwdHash, item.full_name);
           studentId = res.lastInsertRowid;
           successCount++;
         }
 
         // Nếu có mã lớp, gán vào lớp
         if (item.class_code && studentId) {
-          const cls = findClassStmt.get(item.class_code, item.class_code);
+          const cls = await findClassStmt.get(item.class_code, item.class_code);
           if (cls) {
-            insertMemberStmt.run(cls.id, studentId);
+            await insertMemberStmt.run(cls.id, studentId);
           }
         }
       }
     });
 
-    tx();
+    await tx();
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'IMPORT_STUDENTS',
       targetType: 'users',
@@ -423,7 +423,7 @@ async function importStudents(req, res, next) {
       stats: { total: students.length, added: successCount, skipped: skippedCount }
     });
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) {
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
     next(error);
@@ -433,9 +433,9 @@ async function importStudents(req, res, next) {
 /**
  * Quản lý Lớp học: Lấy danh sách lớp
  */
-function getClasses(req, res, next) {
+async function getClasses(req, res, next) {
   try {
-    const classes = db.prepare(`
+    const classes = await db.prepare(`
       SELECT c.*, COUNT(cm.student_id) AS student_count
       FROM classes c
       LEFT JOIN class_members cm ON c.id = cm.class_id
@@ -455,7 +455,7 @@ function getClasses(req, res, next) {
 /**
  * Quản lý Lớp học: Tạo lớp mới
  */
-function createClass(req, res, next) {
+async function createClass(req, res, next) {
   try {
     const { name, code, description } = req.body;
     const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
@@ -468,7 +468,7 @@ function createClass(req, res, next) {
     }
 
     const normCode = code.trim().toUpperCase();
-    const existing = db.prepare('SELECT id FROM classes WHERE code = ?').get(normCode);
+    const existing = await db.prepare('SELECT id FROM classes WHERE code = ?').get(normCode);
     if (existing) {
       return res.status(400).json({
         success: false,
@@ -476,12 +476,12 @@ function createClass(req, res, next) {
       });
     }
 
-    const result = db.prepare(`
+    const result = await db.prepare(`
       INSERT INTO classes (name, code, description, created_by)
       VALUES (?, ?, ?, ?)
     `).run(name.trim(), normCode, description ? description.trim() : null, req.user.id);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'CREATE_CLASS',
       targetType: 'classes',
@@ -503,7 +503,7 @@ function createClass(req, res, next) {
 /**
  * Quản lý Lớp học: Sửa thông tin lớp
  */
-function updateClass(req, res, next) {
+async function updateClass(req, res, next) {
   try {
     const { id } = req.params;
     const { name, code, description } = req.body;
@@ -515,7 +515,7 @@ function updateClass(req, res, next) {
       });
     }
 
-    const currentClass = db.prepare('SELECT * FROM classes WHERE id = ?').get(id);
+    const currentClass = await db.prepare('SELECT * FROM classes WHERE id = ?').get(id);
     if (!currentClass) {
       return res.status(404).json({
         success: false,
@@ -526,7 +526,7 @@ function updateClass(req, res, next) {
     let newCode = currentClass.code;
     if (code && code.trim()) {
       newCode = code.trim().toUpperCase();
-      const existing = db.prepare('SELECT id FROM classes WHERE code = ? AND id != ?').get(newCode, id);
+      const existing = await db.prepare('SELECT id FROM classes WHERE code = ? AND id != ?').get(newCode, id);
       if (existing) {
         return res.status(400).json({
           success: false,
@@ -535,7 +535,7 @@ function updateClass(req, res, next) {
       }
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE classes SET name = ?, code = ?, description = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(name.trim(), newCode, description !== undefined ? (description ? description.trim() : null) : currentClass.description, id);
@@ -552,10 +552,10 @@ function updateClass(req, res, next) {
 /**
  * Quản lý Lớp học: Xóa lớp
  */
-function deleteClass(req, res, next) {
+async function deleteClass(req, res, next) {
   try {
     const { id } = req.params;
-    db.prepare('DELETE FROM classes WHERE id = ?').run(id);
+    await db.prepare('DELETE FROM classes WHERE id = ?').run(id);
 
     return res.json({
       success: true,

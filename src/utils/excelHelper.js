@@ -5,12 +5,22 @@ const ExcelJS = require('exceljs');
  * @param {string} filePath Đường dẫn file
  * @returns {Promise<Array<{full_name: string, username: string, password?: string, class_code?: string}>>}
  */
-async function parseStudentsFromExcel(filePath) {
+async function parseStudentsFromExcel(fileInput, originalName = '') {
   const workbook = new ExcelJS.Workbook();
-  if (filePath.endsWith('.csv')) {
-    await workbook.csv.readFile(filePath);
+  const isCsv = (typeof fileInput === 'string' && fileInput.endsWith('.csv')) ||
+    (originalName && originalName.toLowerCase().endsWith('.csv'));
+
+  if (Buffer.isBuffer(fileInput)) {
+    if (isCsv) {
+      const { Readable } = require('stream');
+      await workbook.csv.read(Readable.from([fileInput]));
+    } else {
+      await workbook.xlsx.load(fileInput);
+    }
+  } else if (isCsv) {
+    await workbook.csv.readFile(fileInput);
   } else {
-    await workbook.xlsx.readFile(filePath);
+    await workbook.xlsx.readFile(fileInput);
   }
 
   const worksheet = workbook.worksheets[0];

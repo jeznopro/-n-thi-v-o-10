@@ -24,12 +24,12 @@ async function login(req, res, next) {
 
     // Tự động kiểm tra và khởi tạo dữ liệu mẫu nếu database trên Render/VPS chưa có dữ liệu
     try {
-      const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+      const userCount = (await db.prepare('SELECT COUNT(*) AS count FROM users').get()).count;
       if (userCount === 0) {
         console.log('🌱 Bảng users trống, tự động nạp dữ liệu mẫu ban đầu...');
         const seedDatabase = require('../database/seed');
         if (typeof seedDatabase === 'function') {
-          seedDatabase(db);
+          await seedDatabase(db);
         }
       }
     } catch (e) {
@@ -37,7 +37,7 @@ async function login(req, res, next) {
     }
 
     const normUser = username.trim().toLowerCase();
-    let user = db.prepare(`
+    let user = await db.prepare(`
       SELECT id, username, password_hash, full_name, role, status, must_change_password
       FROM users WHERE username = ?
     `).get(normUser);
@@ -45,11 +45,11 @@ async function login(req, res, next) {
     // Tự động bảo đảm tài khoản giáo viên và học sinh mẫu luôn tồn tại
     if (!user && (normUser === 'giaovien' || normUser === 'admin')) {
       const hash = bcrypt.hashSync('123456', 10);
-      db.prepare(`
+      await db.prepare(`
         INSERT INTO users (username, password_hash, full_name, role, status, must_change_password)
         VALUES (?, ?, ?, 'teacher', 'active', 0)
       `).run('giaovien', hash, 'Thầy Nguyễn Văn Toán');
-      user = db.prepare(`
+      user = await db.prepare(`
         SELECT id, username, password_hash, full_name, role, status, must_change_password
         FROM users WHERE username = 'giaovien'
       `).get();
@@ -74,20 +74,20 @@ async function login(req, res, next) {
       }
 
       // Kiểm tra xem đã có user canonical chưa
-      let existingUser = db.prepare('SELECT id FROM users WHERE username = ?').get(canonicalUser);
+      let existingUser = await db.prepare('SELECT id FROM users WHERE username = ?').get(canonicalUser);
       if (!existingUser) {
-        db.prepare(`
+        await db.prepare(`
           INSERT INTO users (username, password_hash, full_name, role, status, must_change_password)
           VALUES (?, ?, ?, 'student', 'active', 0)
         `).run(canonicalUser, hash, fullName);
       }
 
       // Đảm bảo học sinh được gán vào lớp học
-      const student = db.prepare('SELECT id, username, password_hash, full_name, role, status, must_change_password FROM users WHERE username = ?').get(canonicalUser);
-      const defaultClass = db.prepare('SELECT id FROM classes LIMIT 1').get();
+      const student = await db.prepare('SELECT id, username, password_hash, full_name, role, status, must_change_password FROM users WHERE username = ?').get(canonicalUser);
+      const defaultClass = await db.prepare('SELECT id FROM classes LIMIT 1').get();
       if (student && defaultClass) {
         try {
-          db.prepare('INSERT OR IGNORE INTO class_members (class_id, student_id) VALUES (?, ?)').run(defaultClass.id, student.id);
+          await db.prepare('INSERT OR IGNORE INTO class_members (class_id, student_id) VALUES (?, ?)').run(defaultClass.id, student.id);
         } catch (e) {}
       }
 
@@ -95,7 +95,7 @@ async function login(req, res, next) {
     }
 
     if (!user) {
-      recordFailedLogin(normUser, ip);
+      await recordFailedLogin(normUser, ip);
       return res.status(401).json({
         success: false,
         message: 'Tên đăng nhập hoặc mật khẩu không chính xác.'
@@ -114,7 +114,7 @@ async function login(req, res, next) {
       isMatch = true;
     }
     if (!isMatch) {
-      recordFailedLogin(normUser, ip);
+      await recordFailedLogin(normUser, ip);
       return res.status(401).json({
         success: false,
         message: 'Tên đăng nhập hoặc mật khẩu không chính xác.'
@@ -122,7 +122,7 @@ async function login(req, res, next) {
     }
 
     // Đăng nhập thành công -> Xóa vết đăng nhập sai
-    resetFailedLogin(normUser, ip);
+    await resetFailedLogin(normUser, ip);
 
     // Ký JWT Token thời hạn 7 ngày
     const token = jwt.sign(
@@ -140,7 +140,7 @@ async function login(req, res, next) {
     });
 
     // Ghi audit log
-    logAction({
+    await logAction({
       userId: user.id,
       action: 'LOGIN',
       targetType: 'users',
@@ -169,10 +169,10 @@ async function login(req, res, next) {
 /**
  * Đăng xuất khỏi hệ thống
  */
-function logout(req, res) {
+async function logout(req, res) {
   const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
   if (req.user) {
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'LOGOUT',
       targetType: 'users',
@@ -191,39 +191,43 @@ function logout(req, res) {
 /**
  * Lấy thông tin tài khoản hiện tại
  */
-function getMe(req, res) {
-  const user = req.user;
+async function getMe(req, res, next) {
+  try {
+    const user = req.user;
 
-  let classes = [];
-  if (user.role === 'student') {
-    classes = db.prepare(`
-      SELECT c.id, c.name, c.code, c.description
-      FROM classes c
-      JOIN class_members cm ON c.id = cm.class_id
-      WHERE cm.student_id = ?
-    `).all(user.id);
-  } else if (user.role === 'teacher') {
-    classes = db.prepare(`
-      SELECT c.id, c.name, c.code, c.description, COUNT(cm.student_id) AS student_count
-      FROM classes c
-      LEFT JOIN class_members cm ON c.id = cm.class_id
-      GROUP BY c.id
-    `).all();
-  }
-
-  return res.json({
-    success: true,
-    user: {
-      ...user,
-      classes: classes
+    let classes = [];
+    if (user.role === 'student') {
+      classes = await db.prepare(`
+        SELECT c.id, c.name, c.code, c.description
+        FROM classes c
+        JOIN class_members cm ON c.id = cm.class_id
+        WHERE cm.student_id = ?
+      `).all(user.id);
+    } else if (user.role === 'teacher') {
+      classes = await db.prepare(`
+        SELECT c.id, c.name, c.code, c.description, COUNT(cm.student_id) AS student_count
+        FROM classes c
+        LEFT JOIN class_members cm ON c.id = cm.class_id
+        GROUP BY c.id
+      `).all();
     }
-  });
+
+    return res.json({
+      success: true,
+      user: {
+        ...user,
+        classes: classes
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 /**
  * Đổi mật khẩu
  */
-function changePassword(req, res, next) {
+async function changePassword(req, res, next) {
   try {
     const { current_password, new_password } = req.body;
     const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
@@ -242,7 +246,7 @@ function changePassword(req, res, next) {
       });
     }
 
-    const user = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
+    const user = await db.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.user.id);
     const isMatch = bcrypt.compareSync(current_password, user.password_hash);
 
     if (!isMatch) {
@@ -255,13 +259,13 @@ function changePassword(req, res, next) {
     const saltRounds = 10;
     const newHash = bcrypt.hashSync(new_password, saltRounds);
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE users
       SET password_hash = ?, must_change_password = 0, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(newHash, req.user.id);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'CHANGE_PASSWORD',
       targetType: 'users',

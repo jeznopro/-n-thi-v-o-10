@@ -5,9 +5,9 @@ const { cleanHtml } = require('../middlewares/sanitize');
 /**
  * Lấy danh sách các chương học
  */
-function getChapters(req, res, next) {
+async function getChapters(req, res, next) {
   try {
-    const chapters = db.prepare(`
+    const chapters = await db.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM lessons l WHERE l.chapter_id = c.id) AS lesson_count
       FROM chapters c
@@ -26,9 +26,9 @@ function getChapters(req, res, next) {
 /**
  * Lấy cấu trúc cây toàn bộ: Các chương cùng các bài học bên trong
  */
-function getChaptersWithLessons(req, res, next) {
+async function getChaptersWithLessons(req, res, next) {
   try {
-    const chapters = db.prepare(`
+    const chapters = await db.prepare(`
       SELECT c.*,
         (SELECT COUNT(*) FROM lessons l WHERE l.chapter_id = c.id) AS lesson_count
       FROM chapters c
@@ -44,13 +44,16 @@ function getChaptersWithLessons(req, res, next) {
       ORDER BY l.order_index ASC, l.id ASC
     `);
 
-    const result = chapters.map(ch => ({
-      ...ch,
-      lessons: lessonStmt.all(ch.id)
-    }));
+    const result = [];
+    for (const ch of chapters) {
+      result.push({
+        ...ch,
+        lessons: await lessonStmt.all(ch.id)
+      });
+    }
 
     // Lấy thêm các bài học chưa phân vào chương nào (nếu có)
-    const unassignedLessons = db.prepare(`
+    const unassignedLessons = await db.prepare(`
       SELECT l.*, u.full_name AS author_name, cl.name AS class_name
       FROM lessons l
       LEFT JOIN users u ON l.created_by = u.id
@@ -72,7 +75,7 @@ function getChaptersWithLessons(req, res, next) {
 /**
  * Tạo chương học mới
  */
-function createChapter(req, res, next) {
+async function createChapter(req, res, next) {
   try {
     const teacherId = req.user.id;
     const { title, description, order_index, class_id } = req.body;
@@ -93,7 +96,7 @@ function createChapter(req, res, next) {
       VALUES (?, ?, ?, ?, ?)
     `);
 
-    const result = stmt.run(
+    const result = await stmt.run(
       cleanTitle,
       cleanDesc,
       order,
@@ -101,7 +104,7 @@ function createChapter(req, res, next) {
       teacherId
     );
 
-    logAction({
+    await logAction({
       userId: teacherId,
       action: 'CREATE_CHAPTER',
       targetType: 'chapters',
@@ -129,12 +132,12 @@ function createChapter(req, res, next) {
 /**
  * Cập nhật chương học
  */
-function updateChapter(req, res, next) {
+async function updateChapter(req, res, next) {
   try {
     const { id } = req.params;
     const { title, description, order_index, class_id } = req.body;
 
-    const existing = db.prepare('SELECT id FROM chapters WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT id FROM chapters WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({
         success: false,
@@ -146,7 +149,7 @@ function updateChapter(req, res, next) {
     const cleanDesc = description ? description.trim() : '';
     const order = order_index !== undefined ? parseInt(order_index, 10) : 0;
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE chapters
       SET title = ?, description = ?, order_index = ?, class_id = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
@@ -158,7 +161,7 @@ function updateChapter(req, res, next) {
       id
     );
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'UPDATE_CHAPTER',
       targetType: 'chapters',
@@ -179,11 +182,11 @@ function updateChapter(req, res, next) {
 /**
  * Xóa chương học
  */
-function deleteChapter(req, res, next) {
+async function deleteChapter(req, res, next) {
   try {
     const { id } = req.params;
 
-    const existing = db.prepare('SELECT id, title FROM chapters WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT id, title FROM chapters WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({
         success: false,
@@ -192,13 +195,13 @@ function deleteChapter(req, res, next) {
     }
 
     // Chuyển các bài học và bài tập trong chương về chapter_id = NULL
-    db.prepare('UPDATE lessons SET chapter_id = NULL WHERE chapter_id = ?').run(id);
-    db.prepare('UPDATE assignments SET chapter_id = NULL WHERE chapter_id = ?').run(id);
+    await db.prepare('UPDATE lessons SET chapter_id = NULL WHERE chapter_id = ?').run(id);
+    await db.prepare('UPDATE assignments SET chapter_id = NULL WHERE chapter_id = ?').run(id);
 
     // Xóa chương
-    db.prepare('DELETE FROM chapters WHERE id = ?').run(id);
+    await db.prepare('DELETE FROM chapters WHERE id = ?').run(id);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'DELETE_CHAPTER',
       targetType: 'chapters',

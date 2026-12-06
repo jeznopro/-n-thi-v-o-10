@@ -27,13 +27,13 @@ const loginLimiter = rateLimit({
  * Kiểm tra và xử lý số lần đăng nhập sai theo từng tài khoản
  * Khóa 15 phút nếu nhập sai quá 5 lần liên tiếp
  */
-function checkLoginAttempts(req, res, next) {
+async function checkLoginAttempts(req, res, next) {
   const username = (req.body.username || '').trim().toLowerCase();
   const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
 
   if (!username) return next();
 
-  const record = db.prepare(`
+  const record = await db.prepare(`
     SELECT failed_count, lock_until FROM login_attempts
     WHERE username = ? AND ip_address = ?
   `).get(username, ip);
@@ -50,7 +50,7 @@ function checkLoginAttempts(req, res, next) {
       });
     } else {
       // Hết hạn khóa -> reset
-      db.prepare(`
+      await db.prepare(`
         DELETE FROM login_attempts WHERE username = ? AND ip_address = ?
       `).run(username, ip);
     }
@@ -62,9 +62,9 @@ function checkLoginAttempts(req, res, next) {
 /**
  * Ghi nhận một lần đăng nhập sai
  */
-function recordFailedLogin(username, ip) {
+async function recordFailedLogin(username, ip) {
   const normUser = username.trim().toLowerCase();
-  const record = db.prepare(`
+  const record = await db.prepare(`
     SELECT id, failed_count FROM login_attempts
     WHERE username = ? AND ip_address = ?
   `).get(normUser, ip);
@@ -79,13 +79,13 @@ function recordFailedLogin(username, ip) {
       lockUntil = new Date(now.getTime() + 15 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 19);
     }
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE login_attempts
       SET failed_count = ?, lock_until = ?, last_attempt = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(newCount, lockUntil, record.id);
   } else {
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO login_attempts (username, ip_address, failed_count, last_attempt)
       VALUES (?, ?, 1, CURRENT_TIMESTAMP)
     `).run(normUser, ip);
@@ -95,9 +95,9 @@ function recordFailedLogin(username, ip) {
 /**
  * Xóa lịch sử đăng nhập sai khi đăng nhập thành công
  */
-function resetFailedLogin(username, ip) {
+async function resetFailedLogin(username, ip) {
   const normUser = username.trim().toLowerCase();
-  db.prepare(`
+  await db.prepare(`
     DELETE FROM login_attempts WHERE username = ? AND ip_address = ?
   `).run(normUser, ip);
 }

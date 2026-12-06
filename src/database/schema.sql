@@ -298,4 +298,14 @@ CREATE TABLE IF NOT EXISTS book_answer_overrides (
     UNIQUE(book_id, question_id)
 );
 
+-- 18. Bảng lưu tệp upload bền vững trong CSDL (dùng cho Vercel / Turso không có ổ đĩa cục bộ)
+CREATE TABLE IF NOT EXISTS stored_files (
+    storage_key TEXT PRIMARY KEY,
+    mime_type TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    data BLOB NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+
 

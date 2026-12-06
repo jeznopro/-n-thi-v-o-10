@@ -1,32 +1,237 @@
-const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { AsyncLocalStorage } = require('async_hooks');
 require('dotenv').config();
 
-// Đảm bảo thư mục lưu CSDL tồn tại
-const dbPath = process.env.DB_PATH || path.join(__dirname, '../../data/database.sqlite');
-const dbDir = path.dirname(path.resolve(dbPath));
+const isRemoteTurso = Boolean(process.env.TURSO_DATABASE_URL && process.env.TURSO_DATABASE_URL.trim());
 
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
+let client;
+let resolvedDbPath = null;
+
+if (isRemoteTurso) {
+  // Dùng HTTP client thuần JS cho Turso trên Vercel Serverless (không cần binary C++)
+  const { createClient } = require('@libsql/client/http');
+  let url = process.env.TURSO_DATABASE_URL.trim();
+  if (url.startsWith('libsql://')) {
+    url = 'https://' + url.slice('libsql://'.length);
+  }
+  client = createClient({
+    url,
+    authToken: process.env.TURSO_AUTH_TOKEN ? process.env.TURSO_AUTH_TOKEN.trim() : undefined
+  });
+} else {
+  const { createClient } = require('@libsql/client');
+  const dbPath = process.env.DB_PATH || path.join(__dirname, '../../data/database.sqlite');
+  resolvedDbPath = path.resolve(dbPath);
+  const dbDir = path.dirname(resolvedDbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+  }
+  client = createClient({
+    url: pathToFileURL(resolvedDbPath).href
+  });
 }
 
-// Khởi tạo kết nối SQLite với cấu hình tối ưu
-const db = new Database(path.resolve(dbPath), {
-  // verbose: process.env.NODE_ENV === 'development' ? console.log : null
-});
+// Theo dõi transaction đang hoạt động trên mỗi async context
+const txStorage = new AsyncLocalStorage();
 
-// Kích hoạt Write-Ahead Logging (WAL) để tăng tốc độ ghi/đọc đồng thời
-db.pragma('journal_mode = WAL');
-// Kích hoạt kiểm tra toàn vẹn khóa ngoại
-db.pragma('foreign_keys = ON');
+function getExecutor() {
+  return txStorage.getStore() || client;
+}
 
-module.exports = db;
+function sanitizeValue(val) {
+  if (val === undefined) return null;
+  if (typeof val === 'boolean') return val ? 1 : 0;
+  return val;
+}
 
-function initSchema() {
-  // Đảm bảo bảng chapters và các cột mới trong lessons tồn tại trước khi chạy các index trong schemaSql
+function normalizeArgs(params) {
+  if (!params || params.length === 0) return [];
+  if (params.length === 1) {
+    const p = params[0];
+    if (Array.isArray(p)) {
+      return p.map(sanitizeValue);
+    }
+    if (p !== null && typeof p === 'object' && !(p instanceof Uint8Array) && !Buffer.isBuffer(p) && !(p instanceof Date)) {
+      const named = {};
+      for (const [k, v] of Object.entries(p)) {
+        named[k] = sanitizeValue(v);
+      }
+      return named;
+    }
+  }
+  return params.map(sanitizeValue);
+}
+
+function normalizeRow(row) {
+  if (!row) return undefined;
+  const obj = {};
+  for (const key of Object.keys(row)) {
+    // Bỏ qua chỉ số mảng số nguyên nếu libsql Row có key '0', '1'...
+    if (/^\d+$/.test(key)) continue;
+    const val = row[key];
+    obj[key] = typeof val === 'bigint' ? Number(val) : val;
+  }
+  return obj;
+}
+
+function splitSqlStatements(sql) {
+  // Tách các câu lệnh SQL an toàn (bỏ qua comment -- và chuỗi '...')
+  const stmts = [];
+  let current = '';
+  let inSingle = false;
+  let inDouble = false;
+  let inLineComment = false;
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+
+    if (inLineComment) {
+      if (ch === '\n') {
+        inLineComment = false;
+        current += ch;
+      }
+      continue;
+    }
+
+    if (!inSingle && !inDouble && ch === '-' && next === '-') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+
+    if (!inDouble && ch === "'") {
+      if (inSingle && next === "'") {
+        current += "''";
+        i++;
+        continue;
+      }
+      inSingle = !inSingle;
+      current += ch;
+      continue;
+    }
+
+    if (!inSingle && ch === '"') {
+      inDouble = !inDouble;
+      current += ch;
+      continue;
+    }
+
+    if (!inSingle && !inDouble && ch === ';') {
+      const trimmed = current.trim();
+      if (trimmed) stmts.push(trimmed);
+      current = '';
+      continue;
+    }
+
+    current += ch;
+  }
+
+  const tail = current.trim();
+  if (tail) stmts.push(tail);
+  return stmts;
+}
+
+const db = {
+  isRemote: isRemoteTurso,
+  dbPath: resolvedDbPath,
+  rawClient: client,
+
+  prepare(sql) {
+    return {
+      async get(...params) {
+        const res = await getExecutor().execute({
+          sql,
+          args: normalizeArgs(params)
+        });
+        if (!res.rows || res.rows.length === 0) return undefined;
+        return normalizeRow(res.rows[0]);
+      },
+
+      async all(...params) {
+        const res = await getExecutor().execute({
+          sql,
+          args: normalizeArgs(params)
+        });
+        return (res.rows || []).map(normalizeRow);
+      },
+
+      async run(...params) {
+        const res = await getExecutor().execute({
+          sql,
+          args: normalizeArgs(params)
+        });
+        return {
+          changes: Number(res.rowsAffected || 0),
+          lastInsertRowid: res.lastInsertRowid !== undefined && res.lastInsertRowid !== null
+            ? Number(res.lastInsertRowid)
+            : 0
+        };
+      }
+    };
+  },
+
+  async exec(sql) {
+    const executor = getExecutor();
+    if (typeof executor.executeMultiple === 'function' && !isRemoteTurso) {
+      return executor.executeMultiple(sql);
+    }
+    const stmts = splitSqlStatements(sql);
+    for (const stmt of stmts) {
+      await executor.execute(stmt);
+    }
+  },
+
+  async pragma(str) {
+    try {
+      await getExecutor().execute(`PRAGMA ${str}`);
+    } catch (e) {
+      // Một số PRAGMA (như journal_mode=WAL) không cần thiết trên Turso HTTP
+    }
+  },
+
+  transaction(asyncFn) {
+    return async (...args) => {
+      // Nếu đã đang nằm trong transaction, chạy tiếp trong transaction đó
+      if (txStorage.getStore()) {
+        return await asyncFn(...args);
+      }
+      const tx = await client.transaction('write');
+      try {
+        const result = await txStorage.run(tx, () => asyncFn(...args));
+        await tx.commit();
+        return result;
+      } catch (err) {
+        try {
+          await tx.rollback();
+        } catch (rbErr) {
+          // Bỏ qua lỗi rollback nếu tx đã đóng
+        }
+        throw err;
+      }
+    };
+  },
+
+  async close() {
+    if (client && typeof client.close === 'function') {
+      client.close();
+    }
+  }
+};
+
+let initPromise = null;
+
+async function initSchema() {
+  if (!isRemoteTurso) {
+    await db.pragma('journal_mode = WAL');
+  }
+  await db.pragma('foreign_keys = ON');
+
+  // Đảm bảo bảng chapters và các cột bổ sung trong lessons/assignments tồn tại trước khi chạy index
   try {
-    db.exec(`
+    await db.exec(`
       CREATE TABLE IF NOT EXISTS chapters (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         title TEXT NOT NULL,
@@ -40,34 +245,29 @@ function initSchema() {
     `);
   } catch (e) {}
 
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN video_url TEXT DEFAULT NULL;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN document_url TEXT DEFAULT NULL;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN chapter_id INTEGER;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN order_index INTEGER DEFAULT 0;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN html_content TEXT DEFAULT NULL;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE lessons ADD COLUMN html_filename TEXT DEFAULT NULL;`);
-  } catch (e) {}
-  try {
-    db.exec(`ALTER TABLE assignments ADD COLUMN chapter_id INTEGER DEFAULT NULL;`);
-  } catch (e) {}
+  const alterStmts = [
+    'ALTER TABLE lessons ADD COLUMN video_url TEXT DEFAULT NULL',
+    'ALTER TABLE lessons ADD COLUMN document_url TEXT DEFAULT NULL',
+    'ALTER TABLE lessons ADD COLUMN chapter_id INTEGER',
+    'ALTER TABLE lessons ADD COLUMN order_index INTEGER DEFAULT 0',
+    'ALTER TABLE lessons ADD COLUMN html_content TEXT DEFAULT NULL',
+    'ALTER TABLE lessons ADD COLUMN html_filename TEXT DEFAULT NULL',
+    'ALTER TABLE assignments ADD COLUMN chapter_id INTEGER DEFAULT NULL'
+  ];
+  for (const stmt of alterStmts) {
+    try {
+      await db.prepare(stmt).run();
+    } catch (e) {
+      // Cột đã tồn tại hoặc bảng chưa tạo -> bỏ qua an toàn
+    }
+  }
 
-  // Đảm bảo cột due_date trong assignments cho phép NULL (không giới hạn hạn nộp bài)
+  // Đảm bảo cột due_date trong assignments cho phép NULL
   try {
-    const tableInfo = db.prepare('PRAGMA table_info(assignments)').all();
+    const tableInfo = await db.prepare('PRAGMA table_info(assignments)').all();
     const dueDateCol = tableInfo.find(c => c.name === 'due_date');
-    if (dueDateCol && dueDateCol.notnull === 1) {
-      db.exec(`
+    if (dueDateCol && Number(dueDateCol.notnull) === 1) {
+      await db.exec(`
         PRAGMA foreign_keys=off;
         CREATE TABLE assignments_migrated (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -94,16 +294,17 @@ function initSchema() {
 
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
-  db.exec(schemaSql);
+  await db.exec(schemaSql);
 
-  // Tự động nạp dữ liệu mẫu ban đầu nếu triển khai mới trên Render / VPS
+  // Tự động nạp dữ liệu mẫu ban đầu nếu cơ sở dữ liệu còn trống
   try {
-    const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+    const row = await db.prepare('SELECT COUNT(*) AS count FROM users').get();
+    const userCount = row ? Number(row.count) : 0;
     if (userCount === 0) {
       console.log('🌱 Phát hiện cơ sở dữ liệu mới, đang tự động nạp dữ liệu mẫu...');
       const seedDatabase = require('./seed');
       if (typeof seedDatabase === 'function') {
-        seedDatabase(db);
+        await seedDatabase(db);
       }
     }
   } catch (err) {
@@ -113,11 +314,20 @@ function initSchema() {
   // Tự động bổ sung Slide Lý thuyết cho đủ 14 chương nếu còn thiếu (không ghi đè dữ liệu hiện có)
   try {
     const syncTheorySlides = require('./syncTheorySlides');
-    syncTheorySlides(db);
+    await syncTheorySlides(db);
   } catch (err) {
     console.warn('Lỗi đồng bộ slide lý thuyết:', err.message);
   }
 }
 
-// Khởi tạo bảng ngay khi load module
-initSchema();
+db.ready = function ready() {
+  if (!initPromise) {
+    initPromise = initSchema().catch(err => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+};
+
+module.exports = db;

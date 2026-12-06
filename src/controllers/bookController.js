@@ -25,10 +25,10 @@ function formatStudentSubmissionRow(r) {
 /**
  * Lấy toàn bộ tiến độ làm bài trên Sách Tổng Ôn của người dùng hiện tại
  */
-function getProgress(req, res, next) {
+async function getProgress(req, res, next) {
   try {
     const bookId = (req.query.bookId || 'toan9_tap1').trim();
-    const rows = db.prepare(`
+    const rows = await db.prepare(`
       SELECT exercise_id, answers_json, completed_json, flagged_json, status, updated_at
       FROM book_progress
       WHERE user_id = ? AND book_id = ?
@@ -64,7 +64,7 @@ function getProgress(req, res, next) {
 /**
  * Lưu / cập nhật tiến độ làm bài của 1 bài tập trong Sách Tổng Ôn
  */
-function saveExerciseProgress(req, res, next) {
+async function saveExerciseProgress(req, res, next) {
   try {
     const exerciseId = (req.params.exerciseId || '').trim();
     if (!exerciseId || exerciseId.length > 100) {
@@ -81,7 +81,7 @@ function saveExerciseProgress(req, res, next) {
     const status = ['in_progress', 'completed'].includes(req.body.status) ? req.body.status : 'in_progress';
     const updatedAt = req.body.updated_at || new Date().toISOString();
 
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO book_progress (user_id, book_id, exercise_id, answers_json, completed_json, flagged_json, status, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id, book_id, exercise_id)
@@ -117,7 +117,7 @@ function saveExerciseProgress(req, res, next) {
  * - Tự chấm các câu trắc nghiệm / Đúng-Sai / Điền số (trả đúng/sai + đáp án đối chiếu, KHÔNG lộ lời giải chi tiết).
  * - Lưu toàn bộ bài làm chi tiết (văn bản + ảnh) vào book_submissions để Giáo viên xem.
  */
-function submitExercise(req, res, next) {
+async function submitExercise(req, res, next) {
   try {
     const exerciseId = (req.params.exerciseId || '').trim();
     if (!exerciseId || exerciseId.length > 100) {
@@ -142,7 +142,7 @@ function submitExercise(req, res, next) {
     const nowIso = new Date().toISOString();
 
     // 1. Đồng bộ luôn vào book_progress để giữ nguyên tiến độ
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO book_progress (user_id, book_id, exercise_id, answers_json, completed_json, flagged_json, status, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, 'completed', ?)
       ON CONFLICT(user_id, book_id, exercise_id)
@@ -169,12 +169,12 @@ function submitExercise(req, res, next) {
       autoCorrect,
       essayCount,
       essayAnswered
-    } = bookAnswerService.gradeExerciseSubmission(found.exercise, answers, bookId);
+    } = await bookAnswerService.gradeExerciseSubmission(found.exercise, answers, bookId);
 
     const exerciseTitle = `${found.topicTitle} — ${found.exercise.title || found.exercise.banner || exerciseId}`;
 
     // 3. Lưu vào book_submissions
-    db.prepare(`
+    await db.prepare(`
       INSERT INTO book_submissions (
         user_id, book_id, exercise_id, chapter_idx, exercise_title,
         answers_json, grading_json, auto_total, auto_correct, essay_count, essay_answered,
@@ -209,7 +209,7 @@ function submitExercise(req, res, next) {
       nowIso
     );
 
-    const row = db.prepare(`
+    const row = await db.prepare(`
       SELECT * FROM book_submissions
       WHERE user_id = ? AND book_id = ? AND exercise_id = ?
     `).get(req.user.id, bookId, exerciseId);
@@ -227,10 +227,10 @@ function submitExercise(req, res, next) {
 /**
  * Học sinh lấy danh sách bài đã nộp trong sách của chính mình (đã loại bỏ lời giải chi tiết)
  */
-function getMySubmissions(req, res, next) {
+async function getMySubmissions(req, res, next) {
   try {
     const bookId = (req.query.bookId || 'toan9_tap1').trim();
-    const rows = db.prepare(`
+    const rows = await db.prepare(`
       SELECT * FROM book_submissions
       WHERE user_id = ? AND book_id = ?
     `).all(req.user.id, bookId);
@@ -253,7 +253,7 @@ function getMySubmissions(req, res, next) {
 /**
  * [Giáo viên] Lấy danh sách bài nộp Sách Tổng Ôn của tất cả học sinh
  */
-function getTeacherBookSubmissions(req, res, next) {
+async function getTeacherBookSubmissions(req, res, next) {
   try {
     const bookId = (req.query.bookId || 'toan9_tap1').trim();
     const chapterIdx = req.query.chapterIdx !== undefined && req.query.chapterIdx !== '' ? Number(req.query.chapterIdx) : null;
@@ -278,7 +278,7 @@ function getTeacherBookSubmissions(req, res, next) {
       params.push(classId);
     }
 
-    const rows = db.prepare(`
+    const rows = await db.prepare(`
       SELECT
         bs.id, bs.user_id, bs.book_id, bs.exercise_id, bs.chapter_idx, bs.exercise_title,
         bs.auto_total, bs.auto_correct, bs.essay_count, bs.essay_answered,
@@ -350,14 +350,14 @@ function getTeacherBookSubmissions(req, res, next) {
 /**
  * [Giáo viên] Xem chi tiết 1 bài nộp Sách Tổng Ôn (bao gồm bài tự luận + ảnh học sinh + đáp án & lời giải chuẩn)
  */
-function getTeacherBookSubmissionDetail(req, res, next) {
+async function getTeacherBookSubmissionDetail(req, res, next) {
   try {
     const id = Number(req.params.id);
     if (!id) {
       return res.status(400).json({ success: false, message: 'ID bài nộp không hợp lệ.' });
     }
 
-    const row = db.prepare(`
+    const row = await db.prepare(`
       SELECT
         bs.*,
         u.full_name AS student_name, u.username AS student_username,
@@ -381,7 +381,7 @@ function getTeacherBookSubmissionDetail(req, res, next) {
 
     const found = bookAnswerService.findExerciseById(row.exercise_id);
     const exercise = found ? found.exercise : null;
-    const chAnswers = bookAnswerService.loadChapterAnswers(row.chapter_idx, row.book_id);
+    const chAnswers = await bookAnswerService.loadChapterAnswers(row.chapter_idx, row.book_id);
 
     const officialAnswers = {};
     if (exercise && Array.isArray(exercise.questions)) {
@@ -426,14 +426,14 @@ function getTeacherBookSubmissionDetail(req, res, next) {
 /**
  * [Giáo viên] Lưu điểm / nhận xét cho bài nộp Sách Tổng Ôn của học sinh
  */
-function reviewTeacherBookSubmission(req, res, next) {
+async function reviewTeacherBookSubmission(req, res, next) {
   try {
     const id = Number(req.params.id);
     if (!id) {
       return res.status(400).json({ success: false, message: 'ID bài nộp không hợp lệ.' });
     }
 
-    const existing = db.prepare('SELECT id FROM book_submissions WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT id FROM book_submissions WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy bài nộp.' });
     }
@@ -449,7 +449,7 @@ function reviewTeacherBookSubmission(req, res, next) {
     const teacherFeedback = String(req.body.teacherFeedback || '').trim();
     const nowIso = new Date().toISOString();
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE book_submissions
       SET teacher_score = ?, teacher_feedback = ?, teacher_id = ?, teacher_reviewed_at = ?
       WHERE id = ?
@@ -472,14 +472,14 @@ function reviewTeacherBookSubmission(req, res, next) {
 /**
  * [Giáo viên] Lấy toàn bộ đáp án & lời giải chi tiết của 1 chương (Chỉ Giáo viên!)
  */
-function getTeacherChapterAnswers(req, res, next) {
+async function getTeacherChapterAnswers(req, res, next) {
   try {
     const chapterIdx = Number(req.params.chapterIdx);
     if (Number.isNaN(chapterIdx) || chapterIdx < 0 || chapterIdx > 10) {
       return res.status(400).json({ success: false, message: 'Chỉ số chương không hợp lệ.' });
     }
     const bookId = (req.query.bookId || 'toan9_tap1').trim();
-    const answers = bookAnswerService.loadChapterAnswers(chapterIdx, bookId);
+    const answers = await bookAnswerService.loadChapterAnswers(chapterIdx, bookId);
     return res.json({
       success: true,
       chapterIdx,
@@ -493,14 +493,14 @@ function getTeacherChapterAnswers(req, res, next) {
 /**
  * [Giáo viên] Chỉnh sửa / ghi đè đáp án & lời giải của 1 câu hỏi trong sách
  */
-function updateTeacherAnswerOverride(req, res, next) {
+async function updateTeacherAnswerOverride(req, res, next) {
   try {
     const questionId = (req.params.questionId || '').trim();
     if (!questionId || questionId.length > 100) {
       return res.status(400).json({ success: false, message: 'Mã câu hỏi không hợp lệ.' });
     }
     const bookId = (req.body.bookId || 'toan9_tap1').trim();
-    const updated = bookAnswerService.saveAnswerOverride(
+    const updated = await bookAnswerService.saveAnswerOverride(
       bookId,
       questionId,
       {

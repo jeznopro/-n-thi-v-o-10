@@ -10,14 +10,14 @@ const db = require('../database/db');
  * @param {string} [params.ipAddress] Địa chỉ IP client
  * @param {Object} [params.details] Dữ liệu chi tiết dạng object
  */
-function logAction({ userId = null, action, targetType = null, targetId = null, ipAddress = null, details = null }) {
+async function logAction({ userId = null, action, targetType = null, targetId = null, ipAddress = null, details = null }) {
   try {
     const detailsJson = details ? JSON.stringify(details) : null;
     const stmt = db.prepare(`
       INSERT INTO audit_logs (user_id, action, target_type, target_id, ip_address, details)
       VALUES (?, ?, ?, ?, ?, ?)
     `);
-    stmt.run(userId, action, targetType, targetId, ipAddress, detailsJson);
+    await stmt.run(userId, action, targetType, targetId, ipAddress, detailsJson);
   } catch (error) {
     console.error('Lỗi ghi audit log:', error.message);
   }

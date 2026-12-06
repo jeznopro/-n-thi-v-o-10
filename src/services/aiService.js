@@ -139,16 +139,16 @@ const DEFAULT_CONFIGS = {
 /**
  * Lấy cấu hình AI hiện tại từ Database hoặc Biến môi trường
  */
-function getAiConfig() {
+async function getAiConfig() {
   try {
-    const providerRow = db.prepare("SELECT value FROM system_settings WHERE key = 'ai_provider'").get();
-    const keyRow = db.prepare("SELECT value FROM system_settings WHERE key = 'ai_api_key'").get();
-    const modelRow = db.prepare("SELECT value FROM system_settings WHERE key = 'ai_model'").get();
-    const urlRow = db.prepare("SELECT value FROM system_settings WHERE key = 'ai_base_url'").get();
-    const personaRow = db.prepare("SELECT value FROM system_settings WHERE key = 'ai_tutor_persona'").get();
+    const providerRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'ai_provider'").get();
+    const keyRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'ai_api_key'").get();
+    const modelRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'ai_model'").get();
+    const urlRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'ai_base_url'").get();
+    const personaRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'ai_tutor_persona'").get();
 
     // Tương thích ngược với key cũ gemini_api_key nếu có
-    const legacyKeyRow = db.prepare("SELECT value FROM system_settings WHERE key = 'gemini_api_key'").get();
+    const legacyKeyRow = await db.prepare("SELECT value FROM system_settings WHERE key = 'gemini_api_key'").get();
 
     const dbRawKey = keyRow?.value?.trim() || legacyKeyRow?.value?.trim() || '';
     const envRawKeys = [
@@ -213,8 +213,8 @@ function getAiConfig() {
 /**
  * Lưu cấu hình AI vào Database
  */
-function saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona }) {
-  const current = getAiConfig();
+async function saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona }) {
+  const current = await getAiConfig();
   const newProvider = provider || current.provider || PROVIDERS.OFFLINE;
   const newModel = model || current.model || DEFAULT_CONFIGS[newProvider]?.model || 'built-in';
   const newBaseUrl = baseUrl !== undefined ? baseUrl : (current.baseUrl || DEFAULT_CONFIGS[newProvider]?.baseUrl || '');
@@ -225,22 +225,22 @@ function saveAiConfig({ provider, apiKey, model, baseUrl, tutorPersona }) {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP
   `);
 
-  stmt.run('ai_provider', newProvider);
+  await stmt.run('ai_provider', newProvider);
   if (apiKey !== undefined && apiKey !== null) {
     const parsedKeys = parseApiKeys(apiKey);
     const normalizedKeys = parsedKeys.join('\n');
-    stmt.run('ai_api_key', normalizedKeys);
-    stmt.run('gemini_api_key', normalizedKeys); // đồng bộ tương thích
+    await stmt.run('ai_api_key', normalizedKeys);
+    await stmt.run('gemini_api_key', normalizedKeys); // đồng bộ tương thích
     for (const k of parsedKeys) keyCooldownUntil.delete(k);
     activeKeyIndexByProvider.delete(newProvider);
   }
-  stmt.run('ai_model', newModel);
-  stmt.run('ai_base_url', newBaseUrl);
+  await stmt.run('ai_model', newModel);
+  await stmt.run('ai_base_url', newBaseUrl);
   if (tutorPersona !== undefined && tutorPersona !== null) {
-    stmt.run('ai_tutor_persona', tutorPersona.trim());
+    await stmt.run('ai_tutor_persona', tutorPersona.trim());
   }
 
-  return getAiConfig();
+  return await getAiConfig();
 }
 
 /**
@@ -428,7 +428,7 @@ async function callGeminiChatApi({ apiKey, model, contents, systemInstruction })
  * Điều hướng gọi mô hình AI tổng quát (hỗ trợ tự động xoay vòng nhiều API Key)
  */
 async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessages, imageParts = [], overrideConfig = null }) {
-  const config = overrideConfig || getAiConfig();
+  const config = overrideConfig || (await getAiConfig());
   const provider = config.provider || PROVIDERS.OFFLINE;
 
   if (provider === PROVIDERS.OFFLINE) {
@@ -437,7 +437,7 @@ async function dispatchAiCall({ systemPrompt, userPrompt, messages: customMessag
 
   let keys = parseApiKeys(config.apiKeys && config.apiKeys.length > 0 ? config.apiKeys : config.apiKey);
   if (keys.length === 0 && !overrideConfig?.apiKey && provider !== PROVIDERS.OLLAMA) {
-    keys = parseApiKeys(getAiConfig().apiKeys);
+    keys = parseApiKeys((await getAiConfig()).apiKeys);
   }
   if (provider === PROVIDERS.OLLAMA && keys.length === 0) {
     keys = ['ollama'];
@@ -634,7 +634,7 @@ async function testAiConnection(testConfig) {
     };
   }
 
-  const stored = getAiConfig();
+  const stored = await getAiConfig();
   const rawKeys = (testConfig.apiKey && String(testConfig.apiKey).trim()) || stored.apiKey;
   const keys = parseApiKeys(rawKeys);
   const resolvedConfig = {
@@ -701,7 +701,7 @@ async function testAiConnection(testConfig) {
           });
 
           try {
-            db.prepare("UPDATE system_settings SET value = ? WHERE key = 'ai_model'").run(altModel);
+            await db.prepare("UPDATE system_settings SET value = ? WHERE key = 'ai_model'").run(altModel);
           } catch (eDb) {}
 
           return {
@@ -797,7 +797,7 @@ function extractJsonFromText(text) {
  * FEATURE 1: Soạn đề bài tự luận Toán THCS
  */
 async function generateMathQuestions({ grade, topic, difficulty, count = 3, notes = '' }) {
-  const config = getAiConfig();
+  const config = await getAiConfig();
   const safeCount = Math.max(1, Math.min(parseInt(count, 10) || 3, 5));
   const gradeLabel = grade ? `Lớp ${grade}` : 'Lớp 9';
   const topicLabel = topic || 'Rút gọn biểu thức và Hình học';
@@ -858,9 +858,9 @@ CẤU TRÚC JSON BẮT BUỘC TRẢ VỀ:
  * FEATURE 2: AI Phân tích bài làm & Gợi ý lời phê
  */
 async function reviewSubmissionWithAi(submissionId) {
-  const config = getAiConfig();
+  const config = await getAiConfig();
 
-  const submission = db.prepare(`
+  const submission = await db.prepare(`
     SELECT s.*, u.full_name AS student_name, u.username, a.title AS assignment_title, a.content AS assignment_content
     FROM submissions s
     JOIN users u ON s.student_id = u.id
@@ -872,7 +872,7 @@ async function reviewSubmissionWithAi(submissionId) {
     throw new Error('Không tìm thấy bài làm cần nhận xét.');
   }
 
-  const attachments = db.prepare(`
+  const attachments = await db.prepare(`
     SELECT * FROM attachments
     WHERE entity_type = 'submission' AND entity_id = ?
     ORDER BY question_index ASC, id ASC
@@ -982,7 +982,7 @@ HƯỚNG DẪN VIẾT LỜI PHÊ (Trình bày 4 phần):
  * FEATURE 3: Socratic Hint cho học sinh
  */
 async function getMathHint({ questionTitle, questionContent, studentAnswer = '', hintType = 'idea' }) {
-  const config = getAiConfig();
+  const config = await getAiConfig();
 
   if (config.provider === PROVIDERS.OFFLINE || (!config.hasKey && config.provider !== PROVIDERS.OLLAMA)) {
     return getFallbackMathHint(questionTitle, questionContent, hintType);
@@ -1065,7 +1065,7 @@ async function chatWithAiTutor({
   chatHistory = [],
   studentAnswer = ''
 }) {
-  const config = getAiConfig();
+  const config = await getAiConfig();
 
   if (config.provider === PROVIDERS.OFFLINE || (!config.hasKey && config.provider !== PROVIDERS.OLLAMA)) {
     return getFallbackTutorResponse({
@@ -1219,7 +1219,7 @@ Em chú ý nhé:
  * FEATURE 4: Giải thích chi tiết sau thi
  */
 async function explainQuestionSolution({ questionTitle, questionContent }) {
-  const config = getAiConfig();
+  const config = await getAiConfig();
 
   if (config.provider === PROVIDERS.OFFLINE || (!config.hasKey && config.provider !== PROVIDERS.OLLAMA)) {
     return getFallbackSolutionExplanation(questionTitle, questionContent);
@@ -1457,16 +1457,16 @@ async function analyzeStudentKnowledgeGaps({ assignmentId = null, studentId = nu
   }
   pairsQuery += ' ORDER BY ai.user_id ASC, ai.assignment_id ASC';
 
-  const pairs = db.prepare(pairsQuery).all(...params);
+  const pairs = await db.prepare(pairsQuery).all(...params);
   const results = [];
-  const config = getAiConfig();
+  const config = await getAiConfig();
 
   for (const pair of pairs) {
     const sId = pair.user_id;
     const aId = pair.assignment_id;
 
     // Lấy toàn bộ tương tác của học sinh này trong bài tập này
-    const interactions = db.prepare([
+    const interactions = await db.prepare([
       'SELECT * FROM ai_interactions',
       'WHERE user_id = ? AND assignment_id = ?',
       'ORDER BY created_at ASC'
@@ -1483,7 +1483,7 @@ async function analyzeStudentKnowledgeGaps({ assignmentId = null, studentId = nu
 
     // Kiểm tra cache nếu không yêu cầu làm mới
     if (!forceRefresh) {
-      const cached = db.prepare([
+      const cached = await db.prepare([
         'SELECT * FROM ai_diagnostics',
         'WHERE student_id = ? AND assignment_id = ?'
       ].join('\n')).get(sId, aId);
@@ -1686,7 +1686,7 @@ Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ theo cấu trúc sau (k
 
     // Lưu / Cập nhật vào bảng ai_diagnostics
     const actionPlanJson = JSON.stringify(diagnosticData.actionPlan);
-    db.prepare([
+    await db.prepare([
       'INSERT INTO ai_diagnostics (',
       '  student_id, assignment_id, severity, severity_label, main_topic,',
       '  specific_gap, root_cause, pedagogical_impact, action_plan,',
@@ -1761,7 +1761,7 @@ async function parseExamWithAi(rawText) {
     throw new Error('Vui lòng cung cấp nội dung đề thi cần phân tích.');
   }
 
-  const config = getAiConfig();
+  const config = await getAiConfig();
   const systemPrompt = `Bạn là trợ lý AI chuyên bóc tách, chuẩn hóa đề thi môn Toán THCS Việt Nam (Lớp 6, 7, 8, 9).
 Nhiệm vụ: Phân tích đoạn văn bản đề thi thô của giáo viên và chuyển đổi thành cấu trúc JSON chuẩn.
 Quy tắc quan trọng:

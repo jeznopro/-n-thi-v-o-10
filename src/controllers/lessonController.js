@@ -7,7 +7,7 @@ const { cleanHtml } = require('../middlewares/sanitize');
 /**
  * Lấy danh sách tất cả bài giảng lý thuyết
  */
-function getAllLessons(req, res, next) {
+async function getAllLessons(req, res, next) {
   try {
     const { category, chapter_id, search } = req.query;
     const user = req.user;
@@ -52,7 +52,7 @@ function getAllLessons(req, res, next) {
 
     sql += ` ORDER BY ch.order_index ASC, l.order_index ASC, l.id ASC`;
 
-    const lessons = db.prepare(sql).all(...params);
+    const lessons = await db.prepare(sql).all(...params);
 
     return res.json({
       success: true,
@@ -66,10 +66,10 @@ function getAllLessons(req, res, next) {
 /**
  * Lấy chi tiết một bài giảng lý thuyết
  */
-function getLessonById(req, res, next) {
+async function getLessonById(req, res, next) {
   try {
     const { id } = req.params;
-    const lesson = db.prepare(`
+    const lesson = await db.prepare(`
       SELECT l.*, u.full_name AS author_name, c.name AS class_name, ch.title AS chapter_title
       FROM lessons l
       LEFT JOIN users u ON l.created_by = u.id
@@ -97,7 +97,7 @@ function getLessonById(req, res, next) {
 /**
  * Giáo viên tạo bài giảng lý thuyết mới
  */
-function createLesson(req, res, next) {
+async function createLesson(req, res, next) {
   try {
     const teacherId = req.user.id;
     const { title, category, summary, content, key_formulas, class_id, chapter_id, order_index, attachment_url, video_url, document_url, html_content, html_filename } = req.body;
@@ -126,7 +126,7 @@ function createLesson(req, res, next) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
-    const result = stmt.run(
+    const result = await stmt.run(
       title.trim(),
       category || 'Đại số',
       cleanSummary,
@@ -143,7 +143,7 @@ function createLesson(req, res, next) {
       teacherId
     );
 
-    logAction({
+    await logAction({
       userId: teacherId,
       action: 'CREATE_LESSON',
       targetType: 'lessons',
@@ -165,12 +165,12 @@ function createLesson(req, res, next) {
 /**
  * Giáo viên cập nhật bài giảng lý thuyết
  */
-function updateLesson(req, res, next) {
+async function updateLesson(req, res, next) {
   try {
     const { id } = req.params;
     const { title, category, summary, content, key_formulas, video_url, document_url, html_content, html_filename, class_id, chapter_id, order_index, attachment_url } = req.body;
 
-    const existing = db.prepare('SELECT id, html_content, html_filename FROM lessons WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT id, html_content, html_filename FROM lessons WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({
         success: false,
@@ -186,7 +186,7 @@ function updateLesson(req, res, next) {
     const cleanFormulas = key_formulas ? cleanHtml(key_formulas) : null;
     const cleanSummary = summary ? summary.trim() : '';
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE lessons
       SET title = ?, category = ?, summary = ?, content = ?, key_formulas = ?,
           video_url = ?, document_url = ?, html_content = ?, html_filename = ?,
@@ -210,7 +210,7 @@ function updateLesson(req, res, next) {
       id
     );
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'UPDATE_LESSON',
       targetType: 'lessons',
@@ -231,11 +231,11 @@ function updateLesson(req, res, next) {
 /**
  * Giáo viên xóa bài giảng lý thuyết
  */
-function deleteLesson(req, res, next) {
+async function deleteLesson(req, res, next) {
   try {
     const { id } = req.params;
 
-    const existing = db.prepare('SELECT id, title FROM lessons WHERE id = ?').get(id);
+    const existing = await db.prepare('SELECT id, title FROM lessons WHERE id = ?').get(id);
     if (!existing) {
       return res.status(404).json({
         success: false,
@@ -243,9 +243,9 @@ function deleteLesson(req, res, next) {
       });
     }
 
-    db.prepare('DELETE FROM lessons WHERE id = ?').run(id);
+    await db.prepare('DELETE FROM lessons WHERE id = ?').run(id);
 
-    logAction({
+    await logAction({
       userId: req.user.id,
       action: 'DELETE_LESSON',
       targetType: 'lessons',
@@ -267,10 +267,10 @@ function deleteLesson(req, res, next) {
  * Phục vụ nội dung HTML nguyên bản của bài giảng để hiển thị trong iframe
  * Hỗ trợ cả HTML lưu trong DB (`html_content`) lẫn tệp tĩnh trong `public/slides/` (`html_filename`)
  */
-function getLessonHtml(req, res, next) {
+async function getLessonHtml(req, res, next) {
   try {
     const { id } = req.params;
-    const lesson = db.prepare('SELECT id, title, html_content, html_filename FROM lessons WHERE id = ?').get(id);
+    const lesson = await db.prepare('SELECT id, title, html_content, html_filename FROM lessons WHERE id = ?').get(id);
 
     if (!lesson) {
       return res.status(404).send('<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#dc2626;"><h3>Không tìm thấy bài giảng.</h3></body></html>');

@@ -10,7 +10,7 @@ router.use(authenticate, requireTeacher);
 router.get('/dashboard-stats', teacherController.getDashboardStats);
 
 // Lấy danh sách nhật ký kiểm toán (Audit logs)
-router.get('/logs', (req, res, next) => {
+router.get('/logs', async (req, res, next) => {
   try {
     const { action, limit = 50, offset = 0 } = req.query;
 
@@ -29,8 +29,8 @@ router.get('/logs', (req, res, next) => {
     query += ` ORDER BY al.created_at DESC LIMIT ? OFFSET ?`;
     params.push(parseInt(limit, 10), parseInt(offset, 10));
 
-    const logs = db.prepare(query).all(...params);
-    const totalCount = db.prepare('SELECT COUNT(*) AS count FROM audit_logs').get().count;
+    const logs = await db.prepare(query).all(...params);
+    const totalCount = (await db.prepare('SELECT COUNT(*) AS count FROM audit_logs').get()).count;
 
     return res.json({
       success: true,

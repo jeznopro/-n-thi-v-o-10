@@ -25,28 +25,72 @@ const bookRoutes = require('./routes/bookRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const { readStoredFile } = require('./services/fileStorageService');
 
-// Đảm bảo thư mục lưu file upload tồn tại
-const uploadDirs = [
-  path.join(__dirname, '../uploads/assignments'),
-  path.join(__dirname, '../uploads/submissions')
-];
-uploadDirs.forEach(dir => {
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-});
+// Tin cậy proxy (Vercel / Render) để lấy đúng req.ip cho rate-limit và audit log
+app.set('trust proxy', 1);
+
+// Đảm bảo thư mục lưu file upload tồn tại khi chạy local/VPS (tránh ghi đĩa read-only trên Vercel)
+if (!process.env.VERCEL) {
+  const uploadDirs = [
+    path.join(__dirname, '../uploads/assignments'),
+    path.join(__dirname, '../uploads/submissions')
+  ];
+  uploadDirs.forEach(dir => {
+    try {
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    } catch (e) {}
+  });
+}
 
 // Middleware cơ bản
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser());
 
+// Đảm bảo CSDL (Turso hoặc SQLite cục bộ) đã khởi tạo schema & đồng bộ slide trước khi xử lý API/uploads
+app.use(async (req, res, next) => {
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+    try {
+      await db.ready();
+    } catch (err) {
+      return next(err);
+    }
+  }
+  next();
+});
+
+// Health check nhanh (hữu ích cho Vercel / Render / Uptime monitor)
+app.get('/api/health', (req, res) => {
+  res.json({
+    ok: true,
+    dbMode: db.isRemote ? 'turso' : 'local-sqlite',
+    platform: process.env.VERCEL ? 'vercel' : 'node'
+  });
+});
+
 // Áp dụng giới hạn tần suất request (chống DoS)
 app.use('/api', apiLimiter);
 
-// Phục vụ tệp tĩnh Frontend và Tệp upload
+// Phục vụ tệp tĩnh Frontend và Tệp upload (ưu tiên stored_files trong DB cho Vercel/Turso, fallback ổ đĩa)
 app.use(express.static(path.join(__dirname, '../public')));
+app.get('/uploads/:folder/:filename', async (req, res, next) => {
+  try {
+    const safeFolder = String(req.params.folder || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    const safeName = path.basename(String(req.params.filename || ''));
+    const found = await readStoredFile(`/uploads/${safeFolder}/${safeName}`);
+    if (found && found.buffer) {
+      if (found.mimeType) res.setHeader('Content-Type', found.mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return res.send(found.buffer);
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Đăng ký các API Routes

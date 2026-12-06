@@ -6,21 +6,24 @@
   "scripts": {
     "start": "node src/server.js",
     "seed": "node src/database/seed.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "migrate:turso": "node scripts/migrate_sqlite_to_turso.js"
   },
   "keywords": [
     "essay",
     "exam",
     "education",
     "sqlite",
-    "express"
+    "express",
+    "turso",
+    "vercel"
   ],
   "author": "Antigravity",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.0.3",
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.6",
     "exceljs": "^4.4.0",
@@ -30,5 +33,8 @@
     "mammoth": "^1.13.0",
     "multer": "^2.4.0",
     "sanitize-html": "^2.18.0"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^13.0.3"
   }
 }

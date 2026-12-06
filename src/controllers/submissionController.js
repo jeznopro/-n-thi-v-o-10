@@ -2,19 +2,20 @@ const db = require('../database/db');
 const { logAction } = require('../utils/logger');
 const { isLateSubmission, calculateRemainingSeconds } = require('../utils/timeHelper');
 const { cleanHtml } = require('../middlewares/sanitize');
+const { saveUploadedFile, deleteStoredFile } = require('../services/fileStorageService');
 const fs = require('fs');
 const path = require('path');
 
 /**
  * Bắt đầu làm bài / Vào phòng thi
  */
-function startExam(req, res, next) {
+async function startExam(req, res, next) {
   try {
     const studentId = req.user.id;
     const assignmentId = req.params.assignmentId;
 
     // 1. Kiểm tra bài tập có tồn tại không
-    const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
+    const assignment = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(assignmentId);
     if (!assignment) {
       return res.status(404).json({
         success: false,
@@ -23,7 +24,7 @@ function startExam(req, res, next) {
     }
 
     // 2. Kiểm tra học sinh có được giao bài không
-    const target = db.prepare(`
+    const target = await db.prepare(`
       SELECT at.custom_content
       FROM assignment_targets at
       LEFT JOIN class_members cm ON at.target_type = 'class' AND at.target_id = cm.class_id
@@ -40,7 +41,7 @@ function startExam(req, res, next) {
     }
 
     // 3. Tìm bài nộp lần gần nhất của học sinh
-    let submission = db.prepare(`
+    let submission = await db.prepare(`
       SELECT * FROM submissions
       WHERE assignment_id = ? AND student_id = ?
       ORDER BY attempt_number DESC LIMIT 1
@@ -48,22 +49,22 @@ function startExam(req, res, next) {
 
     // Nếu chưa có bất kỳ submission nào -> Khởi tạo lượt 1
     if (!submission) {
-      const resSub = db.prepare(`
+      const resSub = await db.prepare(`
         INSERT INTO submissions (assignment_id, student_id, content, word_count, status, started_at, attempt_number)
         VALUES (?, ?, '', 0, 'draft', CURRENT_TIMESTAMP, 1)
       `).run(assignmentId, studentId);
 
-      submission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(resSub.lastInsertRowid);
+      submission = await db.prepare('SELECT * FROM submissions WHERE id = ?').get(resSub.lastInsertRowid);
     }
     // Nếu giáo viên yêu cầu nộp lại (resubmission_requested) -> Tạo attempt tiếp theo
     else if (submission.status === 'resubmission_requested') {
       const nextAttempt = submission.attempt_number + 1;
-      const resSub = db.prepare(`
+      const resSub = await db.prepare(`
         INSERT INTO submissions (assignment_id, student_id, content, word_count, status, started_at, attempt_number)
         VALUES (?, ?, ?, ?, 'draft', CURRENT_TIMESTAMP, ?)
       `).run(assignmentId, studentId, submission.content, submission.word_count, nextAttempt);
 
-      submission = db.prepare('SELECT * FROM submissions WHERE id = ?').get(resSub.lastInsertRowid);
+      submission = await db.prepare('SELECT * FROM submissions WHERE id = ?').get(resSub.lastInsertRowid);
     }
 
     // 4. Tính toán thời gian còn lại (nếu có giới hạn thời gian)
@@ -78,13 +79,13 @@ function startExam(req, res, next) {
     }
 
     // 5. Lấy danh sách tệp đính kèm của bài làm
-    const attachments = db.prepare(`
+    const attachments = await db.prepare(`
       SELECT * FROM attachments
       WHERE entity_type = 'submission' AND entity_id = ?
     `).all(submission.id);
 
     // Tiêu chí chấm (Rubric) để học sinh nắm rõ yêu cầu
-    const rubrics = db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(assignmentId);
+    const rubrics = await db.prepare('SELECT * FROM rubrics WHERE assignment_id = ? ORDER BY order_index ASC').all(assignmentId);
 
     return res.json({
       success: true,
@@ -113,7 +114,7 @@ function startExam(req, res, next) {
 /**
  * Tự động lưu nháp (mỗi 30s hoặc khi gõ)
  */
-function autoSaveDraft(req, res, next) {
+async function autoSaveDraft(req, res, next) {
   try {
     const studentId = req.user.id;
     const { submission_id, content, word_count = 0 } = req.body;
@@ -125,7 +126,7 @@ function autoSaveDraft(req, res, next) {
       });
     }
 
-    const submission = db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
+    const submission = await db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
     if (!submission) {
       return res.status(404).json({
         success: false,
@@ -142,7 +143,7 @@ function autoSaveDraft(req, res, next) {
 
     const cleanContent = cleanHtml(content || '');
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE submissions
       SET content = ?, word_count = ?, auto_saved_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
@@ -161,12 +162,12 @@ function autoSaveDraft(req, res, next) {
 /**
  * Nộp bài chính thức
  */
-function submitEssay(req, res, next) {
+async function submitEssay(req, res, next) {
   try {
     const studentId = req.user.id;
     const { submission_id, content, word_count = 0 } = req.body;
 
-    const submission = db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
+    const submission = await db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
     if (!submission) {
       return res.status(404).json({
         success: false,
@@ -181,20 +182,20 @@ function submitEssay(req, res, next) {
       });
     }
 
-    const assignment = db.prepare('SELECT * FROM assignments WHERE id = ?').get(submission.assignment_id);
+    const assignment = await db.prepare('SELECT * FROM assignments WHERE id = ?').get(submission.assignment_id);
     const cleanContent = cleanHtml(content || submission.content);
 
     // Kiểm tra nộp trễ so với due_date
     const isLate = isLateSubmission(assignment.due_date);
 
-    db.prepare(`
+    await db.prepare(`
       UPDATE submissions
       SET content = ?, word_count = ?, status = 'submitted',
           submitted_at = CURRENT_TIMESTAMP, is_late = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(cleanContent, parseInt(word_count, 10) || 0, isLate ? 1 : 0, submission_id);
 
-    logAction({
+    await logAction({
       userId: studentId,
       action: 'SUBMIT_ESSAY',
       targetType: 'submissions',
@@ -220,7 +221,7 @@ function submitEssay(req, res, next) {
 /**
  * Tải file / ảnh bài giải viết tay lên bài làm
  */
-function uploadSubmissionAttachment(req, res, next) {
+async function uploadSubmissionAttachment(req, res, next) {
   try {
     const studentId = req.user.id;
     const { submission_id } = req.body;
@@ -233,10 +234,9 @@ function uploadSubmissionAttachment(req, res, next) {
       });
     }
 
-    const submission = db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
+    const submission = await db.prepare('SELECT * FROM submissions WHERE id = ? AND student_id = ?').get(submission_id, studentId);
     if (!submission) {
-      // Xóa file vừa upload nếu không tìm thấy bài làm
-      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      if (req.file.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(404).json({
         success: false,
         message: 'Không tìm thấy bài làm.'
@@ -244,16 +244,22 @@ function uploadSubmissionAttachment(req, res, next) {
     }
 
     if (submission.status !== 'draft') {
-      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      if (req.file.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         success: false,
         message: 'Bài làm đã nộp, không thể thêm tệp đính kèm.'
       });
     }
 
-    const relPath = '/uploads/submissions/' + req.file.filename;
+    const relPath = await saveUploadedFile({
+      folder: 'submissions',
+      filename: req.file.filename || `${Date.now()}-${req.file.originalname}`,
+      buffer: req.file.buffer,
+      diskPath: req.file.path,
+      mimeType: req.file.mimetype
+    });
 
-    const result = db.prepare(`
+    const result = await db.prepare(`
       INSERT INTO attachments (entity_type, entity_id, question_index, file_name, file_path, file_size, mime_type, uploaded_by)
       VALUES ('submission', ?, ?, ?, ?, ?, ?, ?)
     `).run(
@@ -286,12 +292,12 @@ function uploadSubmissionAttachment(req, res, next) {
 /**
  * Xóa tệp đính kèm bài làm
  */
-function deleteSubmissionAttachment(req, res, next) {
+async function deleteSubmissionAttachment(req, res, next) {
   try {
     const studentId = req.user.id;
     const { attachmentId } = req.params;
 
-    const attachment = db.prepare(`
+    const attachment = await db.prepare(`
       SELECT a.*, s.status FROM attachments a
       JOIN submissions s ON a.entity_id = s.id AND a.entity_type = 'submission'
       WHERE a.id = ? AND a.uploaded_by = ?
@@ -311,13 +317,9 @@ function deleteSubmissionAttachment(req, res, next) {
       });
     }
 
-    // Xóa file trên ổ cứng
-    const fullDiskPath = path.join(__dirname, '../../', attachment.file_path);
-    if (fs.existsSync(fullDiskPath)) {
-      fs.unlinkSync(fullDiskPath);
-    }
+    await deleteStoredFile(attachment.file_path);
 
-    db.prepare('DELETE FROM attachments WHERE id = ?').run(attachmentId);
+    await db.prepare('DELETE FROM attachments WHERE id = ?').run(attachmentId);
 
     return res.json({
       success: true,
