@@ -113,9 +113,16 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-// Sách Tổng Ôn Toán 9 - Tập 1 (tương tác trên web)
+// Sách Tổng Ôn Toán 9 - Tập 1 đã tách sang web độc lập (dùng chung CSDL Turso)
+const BOOK_WEB_URL = process.env.BOOK_WEB_URL || 'https://sach-tong-on-toan-9.vercel.app';
 app.get('/sach-tong-on-9', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/book/index.html'));
+  res.redirect(302, `${BOOK_WEB_URL}/`);
+});
+app.use('/book', (req, res) => {
+  res.redirect(302, `${BOOK_WEB_URL}/`);
+});
+app.get('/teacher/book-submissions.html', (req, res) => {
+  res.redirect(302, `${BOOK_WEB_URL}/teacher/book-submissions.html`);
 });
 
 // Route Focus OS — Quiet Academic Edition

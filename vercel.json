@@ -6,10 +6,15 @@
       "includeFiles": "{src/data/**,src/database/schema.sql,public/**}"
     }
   },
+  "redirects": [
+    { "source": "/sach-tong-on-9", "destination": "https://sach-tong-on-toan-9.vercel.app/", "permanent": false },
+    { "source": "/book", "destination": "https://sach-tong-on-toan-9.vercel.app/", "permanent": false },
+    { "source": "/book/(.*)", "destination": "https://sach-tong-on-toan-9.vercel.app/", "permanent": false },
+    { "source": "/teacher/book-submissions.html", "destination": "https://sach-tong-on-toan-9.vercel.app/teacher/book-submissions.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/uploads/(.*)", "destination": "/api/index.js" },
-    { "source": "/sach-tong-on-9", "destination": "/book/index.html" },
     { "source": "/focus", "destination": "/focus/index.html" }
   ]
 }
