@@ -107,12 +107,13 @@ async function getStudents(req, res, next) {
     const assignMap = new Map();
     try {
       const aRows = await db.prepare(`
-        SELECT student_id,
-               COUNT(CASE WHEN status IN ('submitted', 'graded') THEN 1 END) AS submitted_cnt,
-               COUNT(CASE WHEN status = 'graded' AND total_score IS NOT NULL THEN 1 END) AS graded_cnt,
-               AVG(CASE WHEN status = 'graded' AND total_score IS NOT NULL THEN total_score END) AS avg_score
-        FROM submissions
-        GROUP BY student_id
+        SELECT s.student_id,
+               COUNT(CASE WHEN s.status IN ('submitted', 'graded') THEN 1 END) AS submitted_cnt,
+               COUNT(CASE WHEN s.status = 'graded' AND g.total_score IS NOT NULL THEN 1 END) AS graded_cnt,
+               AVG(CASE WHEN s.status = 'graded' AND g.total_score IS NOT NULL THEN g.total_score END) AS avg_score
+        FROM submissions s
+        LEFT JOIN grades g ON g.submission_id = s.id
+        GROUP BY s.student_id
       `).all();
       for (const r of aRows) {
         assignMap.set(Number(r.student_id), {
@@ -226,10 +227,11 @@ async function getStudentDetail(req, res, next) {
     }
 
     const submissions = await db.prepare(`
-      SELECT s.id, s.assignment_id, s.status, s.total_score, s.submitted_at, s.graded_at,
+      SELECT s.id, s.assignment_id, s.status, g.total_score, s.submitted_at, g.graded_at,
              a.title AS assignment_title, a.max_score
       FROM submissions s
       JOIN assignments a ON a.id = s.assignment_id
+      LEFT JOIN grades g ON g.submission_id = s.id
       WHERE s.student_id = ?
       ORDER BY s.submitted_at DESC
       LIMIT 20

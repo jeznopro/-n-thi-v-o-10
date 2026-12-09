@@ -382,10 +382,11 @@ async function getMySummary(req, res, next) {
 
     // 1. Bài tập tự luận trên Web Ôn vào 10
     const subRows = await db.prepare(`
-      SELECT s.id, s.assignment_id, s.status, s.total_score, s.submitted_at,
+      SELECT s.id, s.assignment_id, s.status, g.total_score, s.submitted_at, g.graded_at,
              a.title AS assignment_title, a.max_score
       FROM submissions s
       JOIN assignments a ON a.id = s.assignment_id
+      LEFT JOIN grades g ON g.submission_id = s.id
       WHERE s.student_id = ?
       ORDER BY s.submitted_at DESC
       LIMIT 15
