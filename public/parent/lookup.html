@@ -173,12 +173,12 @@
   <main class="lookup-container">
     <div class="lookup-header">
       <h1>Tra cứu tiến độ học tập</h1>
-      <p>Nhập Mã học sinh (hoặc tên đăng nhập của con) để theo dõi bài tập, hạn nộp và lời phê của giáo viên.</p>
+      <p>Nhập <b>tên đăng nhập của con</b> hoặc <b>SĐT phụ huynh</b> để theo dõi cả Bài tập tự luận lẫn tiến độ Sách Tổng Ôn Toán 9 (Tập 1 &amp; Tập 2).</p>
     </div>
 
     <!-- FORM TRA CỨU -->
     <form class="lookup-form" id="lookup-form" onsubmit="handleLookup(event)">
-      <input type="text" id="student-code" class="lookup-input" placeholder="Ví dụ: hs01, hs02..." required autocomplete="off" />
+      <input type="text" id="student-code" class="lookup-input" placeholder="Nhập tên đăng nhập của con hoặc SĐT phụ huynh..." required autocomplete="off" />
       <button type="submit" class="btn btn-primary" id="submit-btn" style="min-width: 110px;">Tra cứu</button>
     </form>
 
@@ -220,9 +220,29 @@
         </div>
       </div>
 
+      <!-- TIẾN ĐỘ SÁCH TỔNG ÔN TOÁN 9 (TẬP 1 & TẬP 2) -->
+      <div style="margin-bottom: 28px;">
+        <h2 style="font-size: 20px; font-weight: 600; margin: 0 0 12px; color: var(--text-main);">📚 Tiến độ Sách Tổng Ôn Toán 9 (Tập 1 &amp; Tập 2)</h2>
+        <div class="stats-grid" style="margin-bottom: 14px;">
+          <div class="stat-box">
+            <div class="stat-label">Sách Tập 1 (Ch. 0–7)</div>
+            <div class="stat-val" style="color: #0f766e;" id="stat-book-t1">0 câu</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Sách Tập 2 (Ch. 8–14)</div>
+            <div class="stat-val" style="color: #2563eb;" id="stat-book-t2">0 câu</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Bài Sách 9 đã nộp</div>
+            <div class="stat-val" id="stat-book-subs">0</div>
+          </div>
+        </div>
+        <div id="book-subs-list"></div>
+      </div>
+
       <!-- TIÊU ĐỀ KHU VỰC BÀI TẬP -->
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h2 style="font-size: 20px; font-weight: 600; margin: 0; color: var(--text-main);">Danh sách bài tập tự luận</h2>
+        <h2 style="font-size: 20px; font-weight: 600; margin: 0; color: var(--text-main);">📝 Danh sách bài tập tự luận</h2>
       </div>
 
       <!-- DANH SÁCH BÀI TẬP -->
@@ -281,9 +301,38 @@
         document.getElementById('stat-pending').textContent = res.stats.pending;
         document.getElementById('stat-avg').textContent = res.stats.average_score !== null ? res.stats.average_score : '—';
 
+        // Điền tiến độ Sách Tổng Ôn 9
+        const bk = res.book || {};
+        document.getElementById('stat-book-t1').textContent = `${bk.tap1Completed || 0} câu`;
+        document.getElementById('stat-book-t2').textContent = `${bk.tap2Completed || 0} câu`;
+        document.getElementById('stat-book-subs').textContent = `${bk.submissionsCount || 0} bài`;
+        const bListEl = document.getElementById('book-subs-list');
+        if (bListEl) {
+          const bSubs = bk.recentSubmissions || [];
+          if (bSubs.length === 0) {
+            bListEl.innerHTML = '<div class="empty-state" style="padding: 20px;">Học sinh chưa nộp bài nào trên Sách Tổng Ôn Toán 9.</div>';
+          } else {
+            bListEl.innerHTML = bSubs.map(b => `
+              <div class="report-card" style="padding: 14px 16px; margin-bottom: 10px;">
+                <div class="report-header" style="margin-bottom: 4px;">
+                  <div>
+                    <div class="report-title" style="font-size: 15px;">${escapeHtml(b.exercise_title || b.exercise_id)}</div>
+                    <div class="report-date">Chương ${b.chapter_idx} • Nộp lúc: ${formatDateTime(b.submitted_at)}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    ${b.auto_total > 0 ? `<span class="tag-status tag-graded">TN: ${b.auto_correct}/${b.auto_total}</span>` : ''}
+                    ${b.teacher_score !== null && b.teacher_score !== undefined ? `<strong style="margin-left:6px;">${b.teacher_score}/10 đ</strong>` : ''}
+                  </div>
+                </div>
+                ${b.teacher_feedback ? `<div class="feedback-box" style="margin-top:8px; padding:8px 12px; font-size:14px;"><strong>Nhận xét GV:</strong> ${escapeHtml(b.teacher_feedback)}</div>` : ''}
+              </div>
+            `).join('');
+          }
+        }
+
         // Danh sách bài tập
         if (res.assignments.length === 0) {
-          listEl.innerHTML = '<div class="empty-state">Học sinh chưa có bài tập nào được giao.</div>';
+          listEl.innerHTML = '<div class="empty-state">Học sinh chưa có bài tập tự luận nào được giao.</div>';
           return;
         }
 

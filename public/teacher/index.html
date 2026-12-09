@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#788268">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <title>Bảng điều khiển Giáo viên - Hệ thống Tự luận Toán THCS</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/toast.css">
@@ -102,10 +105,17 @@
       <div class="stat-card">
         <div class="stat-icon amber">⏳</div>
         <div class="stat-info">
-          <p>Bài nộp chờ nhận xét</p>
+          <p>Bài tự luận chờ chấm</p>
           <h3 id="stat-pending">0</h3>
         </div>
       </div>
+      <a href="https://sach-tong-on-toan-9.vercel.app/teacher/book-submissions.html" target="_blank" rel="noopener" class="stat-card" style="text-decoration:none; color:inherit; cursor:pointer;" title="Bấm để xem & nhận xét bài nộp Sách Tổng Ôn 9">
+        <div class="stat-icon blue">📚</div>
+        <div class="stat-info">
+          <p>Sách 9 chờ nhận xét</p>
+          <h3 id="stat-book-pending">0</h3>
+        </div>
+      </a>
     </div>
 
     <!-- KHUNG THAO TÁC NHANH: TẠO LỚP & HỌC SINH -->
@@ -392,6 +402,8 @@
         document.getElementById('stat-classes').textContent = statsData.stats.totalClasses;
         document.getElementById('stat-assignments').textContent = statsData.stats.totalAssignments;
         document.getElementById('stat-pending').textContent = statsData.stats.pendingGrading;
+        const bpEl = document.getElementById('stat-book-pending');
+        if (bpEl) bpEl.textContent = statsData.stats.pendingBookReviews || 0;
 
         // Nhật ký gần đây
         const logsList = document.getElementById('recent-logs-list');

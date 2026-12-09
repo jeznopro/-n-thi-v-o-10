@@ -690,10 +690,19 @@ Bài 3 (3,0 điểm): Cho tam giác ABC vuông tại A..."></textarea>
         } else if (action === 'from-book') {
           let loadedFromBook = false;
           try {
-            const raw = sessionStorage.getItem('book_import_payload');
-            if (raw) {
-              const payload = JSON.parse(raw);
-              sessionStorage.removeItem('book_import_payload');
+            const draftId = urlParams.get('draftId');
+            let payload = null;
+            if (draftId) {
+              const draftRes = await apiRequest(`/api/book/teacher/import-draft/${encodeURIComponent(draftId)}`);
+              if (draftRes && draftRes.payload) payload = draftRes.payload;
+            } else {
+              const raw = sessionStorage.getItem('book_import_payload');
+              if (raw) {
+                payload = JSON.parse(raw);
+                sessionStorage.removeItem('book_import_payload');
+              }
+            }
+            if (payload) {
               if (payload.title) document.getElementById('assign-title').value = payload.title;
               if (Array.isArray(payload.questions) && payload.questions.length > 0) {
                 payload.questions.forEach(q => addQuestionCard(q.title || '', q.content || ''));
@@ -703,6 +712,7 @@ Bài 3 (3,0 điểm): Cho tam giác ABC vuông tại A..."></textarea>
             }
           } catch (e) {
             console.error('Lỗi nạp bài từ sách:', e);
+            showToast('Không thể nạp bản nháp từ Sách 9: ' + e.message, 'warning');
           }
           if (!loadedFromBook) {
             addQuestionCard('Câu 1: Rút gọn biểu thức chứa căn', 'Cho biểu thức $P = \\left( \\frac{\\sqrt{x}}{\\sqrt{x}-1} - \\frac{1}{x-\\sqrt{x}} \\right) : \\frac{\\sqrt{x}+1}{x-1}$ với $x > 0, x \\neq 1$.<br>a) Rút gọn $P$.<br>b) Tìm $x$ để $P = 1/2$.');

@@ -1,32 +1,42 @@
 const db = require('../database/db');
+const { ensureUserProfileColumns } = require('./authController');
 
 /**
  * Tra cứu tiến độ học tập và điểm số dành cho Phụ huynh
- * Cho phép phụ huynh nhập Mã học sinh (username) để theo dõi bài tập
+ * Hỗ trợ nhập Tên đăng nhập (username), Mã học sinh, hoặc SĐT phụ huynh / SĐT học sinh
  */
 async function lookupStudentProgress(req, res, next) {
   try {
+    await ensureUserProfileColumns();
     const studentCode = (req.params.code || req.query.code || '').trim();
 
     if (!studentCode) {
       return res.status(400).json({
         success: false,
-        message: 'Vui lòng cung cấp Mã học sinh cần tra cứu.'
+        message: 'Vui lòng cung cấp Mã học sinh, tên đăng nhập hoặc SĐT phụ huynh cần tra cứu.'
       });
     }
 
-    // Tìm học sinh theo username hoặc mã
+    const digitsOnly = studentCode.replace(/\D/g, '');
+    const phoneMatch = digitsOnly.length >= 8 ? digitsOnly : '__NO_PHONE_MATCH__';
+
+    // Tìm học sinh theo username, id, hoặc SĐT phụ huynh / SĐT học sinh
     const student = await db.prepare(`
-      SELECT id, username, full_name, status, created_at
+      SELECT id, username, full_name, status, school, target_school, created_at
       FROM users
-      WHERE role = 'student' AND (LOWER(username) = LOWER(?) OR id = ?)
+      WHERE role = 'student' AND (
+        LOWER(username) = LOWER(?)
+        OR id = ?
+        OR REPLACE(REPLACE(IFNULL(parent_phone, ''), ' ', ''), '.', '') = ?
+        OR REPLACE(REPLACE(IFNULL(phone, ''), ' ', ''), '.', '') = ?
+      )
       LIMIT 1
-    `).get(studentCode, isNaN(studentCode) ? -1 : parseInt(studentCode, 10));
+    `).get(studentCode, isNaN(studentCode) ? -1 : parseInt(studentCode, 10), phoneMatch, phoneMatch);
 
     if (!student) {
       return res.status(404).json({
         success: false,
-        message: 'Không tìm thấy thông tin học sinh với mã này. Vui lòng kiểm tra lại.'
+        message: 'Không tìm thấy học sinh với mã hoặc SĐT này. Vui lòng kiểm tra lại.'
       });
     }
 
@@ -108,12 +118,41 @@ async function lookupStudentProgress(req, res, next) {
 
     const averageScore = gradedCount > 0 ? (totalScoreSum / gradedCount).toFixed(1) : null;
 
+    // Tiến độ Sách Tổng Ôn Toán 9 (Tập 1 & Tập 2)
+    let bookTap1 = 0;
+    let bookTap2 = 0;
+    let bookSubmissions = [];
+    try {
+      const bpRows = await db.prepare(`
+        SELECT exercise_id, completed_json FROM book_progress WHERE user_id = ?
+      `).all(student.id);
+      for (const r of bpRows) {
+        let arr = [];
+        try { arr = JSON.parse(r.completed_json || '[]'); } catch (e) {}
+        const cnt = Array.isArray(arr) ? arr.length : 0;
+        const m = String(r.exercise_id || '').match(/^ex_(\d+)_/);
+        if (m && Number(m[1]) >= 8) bookTap2 += cnt;
+        else bookTap1 += cnt;
+      }
+      bookSubmissions = await db.prepare(`
+        SELECT id, exercise_id, chapter_idx, exercise_title,
+               auto_correct, auto_total, essay_answered, essay_count,
+               teacher_score, teacher_feedback, submitted_at
+        FROM book_submissions
+        WHERE user_id = ?
+        ORDER BY submitted_at DESC
+        LIMIT 12
+      `).all(student.id);
+    } catch (e) {}
+
     return res.json({
       success: true,
       student: {
         id: student.id,
         code: student.username,
         full_name: student.full_name,
+        school: student.school || null,
+        target_school: student.target_school || null,
         classes: classes.map(c => c.name).join(', ') || 'Chưa phân lớp'
       },
       stats: {
@@ -122,6 +161,13 @@ async function lookupStudentProgress(req, res, next) {
         graded: gradedCount,
         pending: pendingCount,
         average_score: averageScore
+      },
+      book: {
+        tap1Completed: bookTap1,
+        tap2Completed: bookTap2,
+        totalCompleted: bookTap1 + bookTap2,
+        submissionsCount: bookSubmissions.length,
+        recentSubmissions: bookSubmissions
       },
       assignments: list
     });

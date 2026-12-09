@@ -21,6 +21,18 @@ async function getDashboardStats(req, res, next) {
     const totalAssignments = (await db.prepare("SELECT COUNT(*) AS count FROM assignments").get()).count;
     const pendingGrading = (await db.prepare("SELECT COUNT(*) AS count FROM submissions WHERE status = 'submitted'").get()).count;
 
+    let pendingBookReviews = 0;
+    let totalBookSubmissions = 0;
+    try {
+      const bStat = await db.prepare(`
+        SELECT COUNT(*) AS total,
+               COUNT(CASE WHEN teacher_reviewed_at IS NULL THEN 1 END) AS pending
+        FROM book_submissions
+      `).get();
+      totalBookSubmissions = Number(bStat?.total || 0);
+      pendingBookReviews = Number(bStat?.pending || 0);
+    } catch (e) {}
+
     // Lấy 5 hoạt động gần nhất
     const recentLogs = await db.prepare(`
       SELECT al.*, u.full_name, u.username
@@ -35,7 +47,9 @@ async function getDashboardStats(req, res, next) {
         totalStudents,
         totalClasses,
         totalAssignments,
-        pendingGrading
+        pendingGrading,
+        pendingBookReviews,
+        totalBookSubmissions
       },
       recentLogs
     });
