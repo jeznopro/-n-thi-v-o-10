@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../database/db');
 const { logAction } = require('../utils/logger');
@@ -6,6 +7,74 @@ const { recordFailedLogin, resetFailedLogin } = require('../middlewares/rateLimi
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'essay_system_secure_jwt_secret_key_2026_antigravity';
+const ALLOWED_SSO_ORIGINS = [
+  'https://n-thi-v-o-10.vercel.app',
+  'https://sach-tong-on-toan-9.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:3001'
+];
+
+let ssoTableReady = false;
+let profileColsReady = false;
+
+async function ensureSsoTable() {
+  if (ssoTableReady) return;
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS sso_tickets (
+      ticket TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT DEFAULT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  ssoTableReady = true;
+}
+
+async function ensureUserProfileColumns() {
+  if (profileColsReady) return;
+  const cols = [
+    'ALTER TABLE users ADD COLUMN phone TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN school TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN birth_year TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN parent_name TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN parent_phone TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN target_school TEXT DEFAULT NULL',
+    'ALTER TABLE users ADD COLUMN notes TEXT DEFAULT NULL'
+  ];
+  for (const sql of cols) {
+    try {
+      await db.prepare(sql).run();
+    } catch (e) {
+      // Cột đã tồn tại -> bỏ qua an toàn
+    }
+  }
+  profileColsReady = true;
+}
+
+function sanitizeNextUrl(rawNext, fallback = '/', allowPeerOrigins = false) {
+  const s = String(rawNext || '').trim();
+  if (!s) return fallback;
+  if (s.startsWith('/') && !s.startsWith('//')) return s;
+  if (allowPeerOrigins) {
+    try {
+      const u = new URL(s);
+      if (ALLOWED_SSO_ORIGINS.includes(u.origin)) {
+        return u.toString();
+      }
+    } catch (e) {}
+  }
+  return fallback;
+}
+
+function escapeJsJson(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
 
 /**
  * Đăng nhập hệ thống
@@ -189,11 +258,18 @@ async function logout(req, res) {
 }
 
 /**
- * Lấy thông tin tài khoản hiện tại
+ * Lấy thông tin tài khoản hiện tại (kèm thông tin hồ sơ & lớp học)
  */
 async function getMe(req, res, next) {
   try {
-    const user = req.user;
+    await ensureUserProfileColumns();
+    const profile = await db.prepare(`
+      SELECT id, username, full_name, role, status, must_change_password,
+             phone, school, birth_year, parent_name, parent_phone, target_school, created_at
+      FROM users WHERE id = ?
+    `).get(req.user.id);
+
+    const user = profile || req.user;
 
     let classes = [];
     if (user.role === 'student') {
@@ -222,6 +298,334 @@ async function getMe(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+/**
+ * Cập nhật thông tin hồ sơ cá nhân của người dùng đang đăng nhập
+ */
+async function updateProfile(req, res, next) {
+  try {
+    await ensureUserProfileColumns();
+    const {
+      full_name,
+      phone,
+      school,
+      birth_year,
+      parent_name,
+      parent_phone,
+      target_school
+    } = req.body;
+    const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
+
+    const cleanName = String(full_name || '').trim();
+    if (!cleanName || cleanName.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: 'Họ và tên phải có ít nhất 2 ký tự.'
+      });
+    }
+
+    const trimOpt = (v, maxLen = 120) => {
+      if (v === undefined || v === null) return null;
+      const t = String(v).trim();
+      return t ? t.slice(0, maxLen) : null;
+    };
+
+    await db.prepare(`
+      UPDATE users
+      SET full_name = ?, phone = ?, school = ?, birth_year = ?,
+          parent_name = ?, parent_phone = ?, target_school = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      cleanName.slice(0, 120),
+      trimOpt(phone, 30),
+      trimOpt(school, 150),
+      trimOpt(birth_year, 20),
+      trimOpt(parent_name, 120),
+      trimOpt(parent_phone, 30),
+      trimOpt(target_school, 150),
+      req.user.id
+    );
+
+    await logAction({
+      userId: req.user.id,
+      action: 'UPDATE_PROFILE',
+      targetType: 'users',
+      targetId: req.user.id,
+      ipAddress: ip,
+      details: { full_name: cleanName }
+    });
+
+    const updated = await db.prepare(`
+      SELECT id, username, full_name, role, status, must_change_password,
+             phone, school, birth_year, parent_name, parent_phone, target_school, created_at
+      FROM users WHERE id = ?
+    `).get(req.user.id);
+
+    return res.json({
+      success: true,
+      message: 'Đã cập nhật thông tin cá nhân thành công!',
+      user: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Thống kê tổng quan học tập liên thông 2 web cho Học sinh (Trang Hồ sơ)
+ */
+async function getMySummary(req, res, next) {
+  try {
+    const uid = req.user.id;
+
+    // 1. Bài tập tự luận trên Web Ôn vào 10
+    const subRows = await db.prepare(`
+      SELECT s.id, s.assignment_id, s.status, s.total_score, s.submitted_at,
+             a.title AS assignment_title, a.max_score
+      FROM submissions s
+      JOIN assignments a ON a.id = s.assignment_id
+      WHERE s.student_id = ?
+      ORDER BY s.submitted_at DESC
+      LIMIT 15
+    `).all(uid);
+
+    const submittedCount = subRows.filter(r => r.status === 'submitted' || r.status === 'graded').length;
+    const gradedRows = subRows.filter(r => r.status === 'graded' && r.total_score !== null && r.total_score !== undefined);
+    const avgScore = gradedRows.length > 0
+      ? Number((gradedRows.reduce((s, r) => s + Number(r.total_score), 0) / gradedRows.length).toFixed(2))
+      : null;
+
+    // 2. Tiến độ Sách Tổng Ôn Toán 9 (Tập 1: ex_0..ex_7, Tập 2: ex_8..ex_14)
+    let bookTap1Done = 0;
+    let bookTap2Done = 0;
+    let bookSubmissionsCount = 0;
+    let bookAutoCorrect = 0;
+    let bookAutoTotal = 0;
+    let recentBookSubs = [];
+
+    try {
+      const progRows = await db.prepare(`
+        SELECT exercise_id, completed_json
+        FROM book_progress
+        WHERE user_id = ?
+      `).all(uid);
+
+      for (const r of progRows) {
+        let arr = [];
+        try { arr = JSON.parse(r.completed_json || '[]'); } catch (e) {}
+        const cnt = Array.isArray(arr) ? arr.length : 0;
+        const m = String(r.exercise_id || '').match(/^ex_(\d+)_/);
+        const ch = m ? Number(m[1]) : 0;
+        if (ch >= 8) bookTap2Done += cnt;
+        else bookTap1Done += cnt;
+      }
+
+      const bSubs = await db.prepare(`
+        SELECT id, exercise_id, chapter_idx, exercise_title, auto_correct, auto_total,
+               essay_answered, essay_count, teacher_score, submitted_at
+        FROM book_submissions
+        WHERE user_id = ?
+        ORDER BY submitted_at DESC
+        LIMIT 10
+      `).all(uid);
+
+      bookSubmissionsCount = bSubs.length;
+      for (const bs of bSubs) {
+        bookAutoCorrect += Number(bs.auto_correct || 0);
+        bookAutoTotal += Number(bs.auto_total || 0);
+      }
+      recentBookSubs = bSubs;
+    } catch (e) {
+      // Bảng book_* chưa tồn tại trên DB cục bộ
+    }
+
+    return res.json({
+      success: true,
+      summary: {
+        assignments: {
+          submittedCount,
+          gradedCount: gradedRows.length,
+          avgScore,
+          recent: subRows.slice(0, 8)
+        },
+        book: {
+          tap1Completed: bookTap1Done,
+          tap2Completed: bookTap2Done,
+          totalCompleted: bookTap1Done + bookTap2Done,
+          submissionsCount: bookSubmissionsCount,
+          autoCorrect: bookAutoCorrect,
+          autoTotal: bookAutoTotal,
+          recentSubmissions: recentBookSubs.slice(0, 8)
+        }
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Tạo vé đăng nhập liên thông dùng 1 lần (hiệu lực 90 giây) lưu trong Turso DB chung
+ */
+async function createSsoTicket(req, res, next) {
+  try {
+    await ensureSsoTable();
+    const nowIso = new Date().toISOString();
+    const expiresIso = new Date(Date.now() + 90 * 1000).toISOString();
+    const ticket = crypto.randomBytes(32).toString('hex');
+
+    // Dọn dẹp vé đã hết hạn để bảng luôn gọn nhẹ
+    try {
+      await db.prepare('DELETE FROM sso_tickets WHERE expires_at < ?').run(nowIso);
+    } catch (e) {}
+
+    await db.prepare(`
+      INSERT INTO sso_tickets (ticket, user_id, expires_at)
+      VALUES (?, ?, ?)
+    `).run(ticket, req.user.id, expiresIso);
+
+    return res.json({
+      success: true,
+      ticket,
+      expiresAt: expiresIso
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * Đổi vé SSO 1 lần thành phiên đăng nhập (HttpOnly Cookie + localStorage) và chuyển trang ngay lập tức
+ */
+async function exchangeSsoTicket(req, res) {
+  try {
+    await ensureSsoTable();
+    await ensureUserProfileColumns();
+
+    const ticket = String(req.query.ticket || '').trim();
+    const requestedNext = sanitizeNextUrl(req.query.next, '/', false);
+    const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
+
+    if (!ticket || ticket.length < 20) {
+      return res.redirect('/login.html?sso_err=invalid');
+    }
+
+    const nowIso = new Date().toISOString();
+    const row = await db.prepare(`
+      SELECT ticket, user_id, expires_at, used_at
+      FROM sso_tickets
+      WHERE ticket = ?
+    `).get(ticket);
+
+    if (!row || row.used_at || row.expires_at < nowIso) {
+      return res.redirect('/login.html?sso_err=expired');
+    }
+
+    // Đánh dấu đã sử dụng (single-use atomic check)
+    const upd = await db.prepare(`
+      UPDATE sso_tickets
+      SET used_at = ?
+      WHERE ticket = ? AND used_at IS NULL
+    `).run(nowIso, ticket);
+
+    if (!upd || upd.changes === 0) {
+      return res.redirect('/login.html?sso_err=used');
+    }
+
+    const user = await db.prepare(`
+      SELECT id, username, full_name, role, status, must_change_password,
+             phone, school, birth_year, parent_name, parent_phone, target_school
+      FROM users WHERE id = ?
+    `).get(row.user_id);
+
+    if (!user || user.status === 'locked') {
+      return res.redirect('/login.html?sso_err=locked');
+    }
+
+    const token = jwt.sign(
+      { id: user.id, username: user.username, role: user.role },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
+
+    await logAction({
+      userId: user.id,
+      action: 'SSO_LOGIN',
+      targetType: 'users',
+      targetId: user.id,
+      ipAddress: ip,
+      details: { username: user.username, role: user.role, next: requestedNext }
+    });
+
+    let finalNext = requestedNext;
+    if (finalNext === '/' || finalNext === '/login.html') {
+      finalNext = user.role === 'teacher' ? '/teacher/index.html' : '/student/index.html';
+    }
+
+    const safeUser = {
+      id: user.id,
+      username: user.username,
+      full_name: user.full_name,
+      role: user.role,
+      must_change_password: user.must_change_password
+    };
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.send(`<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><title>Đang kết nối phiên đăng nhập...</title></head>
+<body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f8f5ef;color:#302e29;">
+  <div style="text-align:center;">
+    <div style="font-size:1.5rem;margin-bottom:8px;">🔗</div>
+    <div>Đang đồng bộ tài khoản liên thông...</div>
+  </div>
+  <script>
+    try {
+      localStorage.setItem('token', ${escapeJsJson(token)});
+      localStorage.setItem('user', ${escapeJsJson(JSON.stringify(safeUser))});
+    } catch (e) {}
+    window.location.replace(${escapeJsJson(finalNext)});
+  </script>
+</body>
+</html>`);
+  } catch (error) {
+    console.error('SSO exchange error:', error);
+    return res.redirect('/login.html?sso_err=server');
+  }
+}
+
+/**
+ * Đăng xuất đồng bộ từ trang liên thông
+ */
+function ssoLogout(req, res) {
+  const safeNext = sanitizeNextUrl(req.query.next, '/login.html', true);
+  res.clearCookie('token');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  return res.send(`<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><title>Đang đăng xuất đồng bộ...</title></head>
+<body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f8f5ef;color:#302e29;">
+  <div>Đang đăng xuất an toàn trên toàn hệ thống...</div>
+  <script>
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    } catch (e) {}
+    window.location.replace(${escapeJsJson(safeNext)});
+  </script>
+</body>
+</html>`);
 }
 
 /**
@@ -286,5 +690,12 @@ module.exports = {
   login,
   logout,
   getMe,
-  changePassword
+  updateProfile,
+  getMySummary,
+  changePassword,
+  createSsoTicket,
+  exchangeSsoTicket,
+  ssoLogout,
+  ensureUserProfileColumns,
+  ensureSsoTable
 };

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hồ sơ cá nhân - Cổng Học Sinh Toán THCS</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/toast.css">
+  <style>
+    .profile-hero {
+      background: #FFFCF5;
+      border: 1px solid #E2D9CB;
+      border-radius: 16px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 3px 12px rgba(48, 46, 41, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      position: relative;
+      overflow: hidden;
+    }
+    .profile-hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 6px;
+      background: #788268;
+    }
+    .profile-avatar-lg {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #788268;
+      color: #FFFCF5;
+      font-family: var(--font-serif);
+      font-size: 1.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-box {
+      background: #FFFCF5;
+      border: 1px solid #E2D9CB;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(48, 46, 41, 0.04);
+    }
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #6E685F;
+    }
+    .kpi-val {
+      font-family: var(--font-serif);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #302E29;
+      margin-top: 4px;
+    }
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: #6E685F;
+      margin-top: 2px;
+    }
+    .profile-two-col {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .sso-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      background: #EBF0E6;
+      color: #4A573D;
+      border: 1px solid #C8D6BA;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    @media (max-width: 860px) {
+      .profile-two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="/student/index.html" class="nav-brand" title="Trang chủ - Thư viện Toán 9">
+        <div class="brand-logo" style="background: #788268; color: #FFFCF5; font-family: var(--font-serif); font-size: 1.3rem;">🏛️</div>
+        <div class="brand-text">
+          <h1>THƯ VIỆN TOÁN 9</h1>
+          <p>Phòng Ôn Thi Vào 10</p>
+        </div>
+      </a>
+
+      <button class="mobile-toggle" aria-label="Menu">&#9776;</button>
+
+      <nav>
+        <ul class="student-nav-menu">
+          <li><a href="/student/index.html" title="Đề thi & Bài tập"><span class="nav-icon">📝</span><span class="nav-text">Đề thi &amp; Bài tập</span></a></li>
+          <li><a href="/student/lessons.html" title="Giác thư & Bài giảng"><span class="nav-icon">📖</span><span class="nav-text">Giác thư &amp; Bài giảng</span></a></li>
+          <li><a href="https://sach-tong-on-toan-9.vercel.app/" target="_blank" rel="noopener" title="Sách Tổng Ôn Toán 9 – Tập 1 & 2 (Liên thông)"><span class="nav-icon">📚</span><span class="nav-text">Sách Tổng Ôn 9</span></a></li>
+          <li><a href="/student/profile.html" class="active" title="Hồ sơ cá nhân"><span class="nav-icon">👤</span><span class="nav-text">Hồ sơ</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-user">
+        <div class="user-badge">
+          <div class="user-avatar" style="background: #788268; color: #FFFCF5;" title="Học sinh">HS</div>
+          <div class="user-info">
+            <span class="user-name">Học sinh</span>
+            <span class="user-role">Sĩ tử Lớp 9</span>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn btn-secondary btn-sm" title="Đăng xuất" aria-label="Đăng xuất">🚪</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+    <!-- HERO HỒ SƠ HỌC SINH -->
+    <section class="profile-hero">
+      <div style="display:flex; align-items:center; gap:18px; flex:1; min-width:260px;">
+        <div class="profile-avatar-lg" id="prof-avatar">H</div>
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="sso-pill">🔗 Tài khoản liên thông 2 Web</span>
+            <span id="prof-class-badge" class="badge badge-blue">Đang tải lớp...</span>
+          </div>
+          <h2 id="prof-fullname" style="font-family: var(--font-serif); font-size: 1.55rem; color: #302E29; margin: 2px 0;">Đang tải hồ sơ...</h2>
+          <div id="prof-meta-line" style="font-size: 0.88rem; color: #6E685F;">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="https://sach-tong-on-toan-9.vercel.app/?vol=1" class="btn btn-secondary" style="border-radius:10px;">📗 Mở Sách Tập 1</a>
+        <a href="https://sach-tong-on-toan-9.vercel.app/?vol=2" class="btn btn-primary" style="border-radius:10px;">📘 Mở Sách Tập 2</a>
+      </div>
+    </section>
+
+    <!-- TỔNG QUAN TIẾN ĐỘ 2 WEB -->
+    <section class="kpi-grid">
+      <div class="kpi-box" style="border-left: 4px solid #788268;">
+        <div class="kpi-label">Bài tập tự luận</div>
+        <div class="kpi-val" id="stat-assign-sub">—</div>
+        <div class="kpi-sub" id="stat-assign-avg">Điểm TB: —</div>
+      </div>
+      <div class="kpi-box" style="border-left: 4px solid #0f766e;">
+        <div class="kpi-label">Sách Tổng Ôn – Tập 1</div>
+        <div class="kpi-val" id="stat-book-t1">—</div>
+        <div class="kpi-sub">Chương 0 – Chương 7</div>
+      </div>
+      <div class="kpi-box" style="border-left: 4px solid #2563eb;">
+        <div class="kpi-label">Sách Tổng Ôn – Tập 2</div>
+        <div class="kpi-val" id="stat-book-t2">—</div>
+        <div class="kpi-sub">Chương 8 – Chương 14</div>
+      </div>
+      <div class="kpi-box" style="border-left: 4px solid #A87552;">
+        <div class="kpi-label">Bài nộp Sách 9</div>
+        <div class="kpi-val" id="stat-book-subs">—</div>
+        <div class="kpi-sub" id="stat-book-auto">Tự chấm: —</div>
+      </div>
+    </section>
+
+    <div class="profile-two-col">
+      <!-- FORM THÔNG TIN CÁ NHÂN -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📋 Thông tin cá nhân &amp; Phụ huynh</h3>
+        </div>
+        <div class="card-body">
+          <p style="font-size: 0.86rem; color: #6E685F; margin-bottom: 16px;">
+            Cập nhật đầy đủ thông tin để Giáo viên dễ dàng liên hệ, theo dõi sát mục tiêu ôn thi vào 10 của bạn.
+          </p>
+          <form id="form-profile" onsubmit="handleUpdateProfile(event)">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Họ và tên <span class="req">*</span></label>
+                <input type="text" id="in-fullname" class="form-control" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tên đăng nhập (không đổi)</label>
+                <input type="text" id="in-username" class="form-control" disabled style="background:#f1f5f9;">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Số điện thoại học sinh</label>
+                <input type="text" id="in-phone" class="form-control" placeholder="VD: 0912345678">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Năm sinh</label>
+                <input type="text" id="in-birth-year" class="form-control" placeholder="VD: 2011">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Trường THCS đang học</label>
+                <input type="text" id="in-school" class="form-control" placeholder="VD: THCS Chu Văn An">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mục tiêu thi vào 10</label>
+                <input type="text" id="in-target" class="form-control" placeholder="VD: THPT Kim Liên / 9+ Toán">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Họ tên Phụ huynh</label>
+                <input type="text" id="in-parent-name" class="form-control" placeholder="VD: Nguyễn Văn A">
+              </div>
+              <div class="form-group">
+                <label class="form-label">SĐT Phụ huynh</label>
+                <input type="text" id="in-parent-phone" class="form-control" placeholder="VD: 0987654321">
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+              <button type="submit" id="btn-save-profile" class="btn btn-primary">💾 Lưu thông tin cá nhân</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ĐỔI MẬT KHẨU & BẢO MẬT -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h3 class="card-title">🔐 Đổi mật khẩu tài khoản</h3>
+          </div>
+          <div class="card-body">
+            <p style="font-size: 0.84rem; color: #6E685F; margin-bottom: 14px;">
+              Mật khẩu mới áp dụng đồng thời cho cả <b>Web Ôn vào 10</b> và <b>Sách Tổng Ôn Toán 9</b>.
+            </p>
+            <form id="form-password" onsubmit="handleChangePassword(event)">
+              <div class="form-group">
+                <label class="form-label">Mật khẩu hiện tại <span class="req">*</span></label>
+                <input type="password" id="pw-current" class="form-control" required autocomplete="current-password">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mật khẩu mới (tối thiểu 6 ký tự) <span class="req">*</span></label>
+                <input type="password" id="pw-new" class="form-control" required minlength="6" autocomplete="new-password">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Xác nhận mật khẩu mới <span class="req">*</span></label>
+                <input type="password" id="pw-confirm" class="form-control" required minlength="6" autocomplete="new-password">
+              </div>
+              <button type="submit" id="btn-change-pw" class="btn btn-secondary" style="width:100%;">🔑 Cập nhật mật khẩu</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h3 class="card-title">📚 Bài nộp gần đây (Sách Tổng Ôn 9)</h3>
+          </div>
+          <div class="card-body" id="recent-book-subs">
+            <p style="color:#94a3b8; font-size:0.86rem;">Đang tải...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    async function initProfilePage() {
+      const user = await checkAuthAndLoad('student');
+      if (!user) return;
+
+      renderUserProfile(user);
+      await loadSummary();
+    }
+
+    function renderUserProfile(u) {
+      document.getElementById('prof-avatar').textContent = (u.full_name || 'H').charAt(0).toUpperCase();
+      document.getElementById('prof-fullname').textContent = u.full_name || 'Học sinh';
+      const clsNames = Array.isArray(u.classes) && u.classes.length
+        ? u.classes.map(c => `${c.name} (${c.code})`).join(', ')
+        : 'Chưa xếp lớp';
+      document.getElementById('prof-class-badge').textContent = '🏫 ' + clsNames;
+      document.getElementById('prof-meta-line').textContent =
+        `Tài khoản: @${u.username}` + (u.school ? ` · ${u.school}` : '') + (u.target_school ? ` · 🎯 ${u.target_school}` : '');
+
+      document.getElementById('in-fullname').value = u.full_name || '';
+      document.getElementById('in-username').value = u.username || '';
+      document.getElementById('in-phone').value = u.phone || '';
+      document.getElementById('in-birth-year').value = u.birth_year || '';
+      document.getElementById('in-school').value = u.school || '';
+      document.getElementById('in-target').value = u.target_school || '';
+      document.getElementById('in-parent-name').value = u.parent_name || '';
+      document.getElementById('in-parent-phone').value = u.parent_phone || '';
+    }
+
+    async function loadSummary() {
+      try {
+        const res = await apiRequest('/api/auth/my-summary');
+        const s = res.summary || {};
+        const a = s.assignments || {};
+        const b = s.book || {};
+
+        document.getElementById('stat-assign-sub').textContent = `${a.submittedCount || 0} bài`;
+        document.getElementById('stat-assign-avg').textContent =
+          a.avgScore !== null && a.avgScore !== undefined ? `Điểm TB: ${a.avgScore}/10 (${a.gradedCount} bài đã chấm)` : 'Chưa có bài chấm điểm';
+
+        document.getElementById('stat-book-t1').textContent = `${b.tap1Completed || 0} câu`;
+        document.getElementById('stat-book-t2').textContent = `${b.tap2Completed || 0} câu`;
+        document.getElementById('stat-book-subs').textContent = `${b.submissionsCount || 0} bài`;
+        document.getElementById('stat-book-auto').textContent =
+          b.autoTotal > 0 ? `Tự chấm đúng: ${b.autoCorrect}/${b.autoTotal} câu` : 'Chưa có câu tự chấm';
+
+        const box = document.getElementById('recent-book-subs');
+        const list = b.recentSubmissions || [];
+        if (list.length === 0) {
+          box.innerHTML = '<p style="color:#94a3b8; font-size:0.86rem;">Bạn chưa nộp bài nào trên Sách Tổng Ôn 9. Bấm nút Mở Sách Tập 1 hoặc Tập 2 ở trên để bắt đầu!</p>';
+        } else {
+          box.innerHTML = list.slice(0, 5).map(item => `
+            <div style="padding:8px 0; border-bottom:1px solid #e2d9cb; font-size:0.84rem;">
+              <div style="font-weight:700; color:#302E29;">${escapeHtml(item.exercise_title || item.exercise_id)}</div>
+              <div style="color:#6E685F; font-size:0.78rem; margin-top:2px;">
+                Chương ${item.chapter_idx} · Tự luận: ${item.essay_answered}/${item.essay_count}
+                ${item.auto_total > 0 ? ` · Đúng: ${item.auto_correct}/${item.auto_total}` : ''}
+                ${item.teacher_score !== null && item.teacher_score !== undefined ? ` · <strong>GV: ${item.teacher_score}đ</strong>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (err) {
+        console.warn('Lỗi tải summary:', err);
+      }
+    }
+
+    async function handleUpdateProfile(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-profile');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+      try {
+        const res = await apiRequest('/api/auth/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            full_name: document.getElementById('in-fullname').value.trim(),
+            phone: document.getElementById('in-phone').value.trim(),
+            birth_year: document.getElementById('in-birth-year').value.trim(),
+            school: document.getElementById('in-school').value.trim(),
+            target_school: document.getElementById('in-target').value.trim(),
+            parent_name: document.getElementById('in-parent-name').value.trim(),
+            parent_phone: document.getElementById('in-parent-phone').value.trim()
+          })
+        });
+        showToast(res.message || 'Đã cập nhật hồ sơ thành công!', 'success');
+        const meRes = await apiRequest('/api/auth/me');
+        if (meRes && meRes.user) {
+          localStorage.setItem('user', JSON.stringify(meRes.user));
+          renderUserProfile(meRes.user);
+          const navName = document.querySelector('.user-name');
+          if (navName) navName.textContent = meRes.user.full_name;
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Lưu thông tin cá nhân';
+      }
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const cur = document.getElementById('pw-current').value;
+      const nw = document.getElementById('pw-new').value;
+      const cf = document.getElementById('pw-confirm').value;
+      if (nw !== cf) {
+        showToast('Mật khẩu xác nhận không khớp!', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-change-pw');
+      btn.disabled = true;
+      btn.textContent = 'Đang đổi mật khẩu...';
+      try {
+        const res = await apiRequest('/api/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify({ current_password: cur, new_password: nw })
+        });
+        showToast(res.message || 'Đổi mật khẩu thành công!', 'success');
+        document.getElementById('form-password').reset();
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔑 Cập nhật mật khẩu';
+      }
+    }
+
+    initProfilePage();
+  </script>
+</body>
+</html>

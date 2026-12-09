@@ -95,7 +95,11 @@
           Bước Vào Phòng Học 🕯️
         </button>
 
-        <div style="text-align: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color); font-size: 0.875rem;">
+        <div style="margin-top: 14px; padding: 9px 12px; border-radius: 8px; background: var(--bg-subtle, #f8f3ea); border: 1px solid var(--border-color); font-size: 0.78rem; color: var(--text-muted); line-height: 1.45;">
+          🔗 <strong>Đăng nhập liên thông 2 chiều:</strong> 1 tài khoản dùng chung cho cả <b>Ôn thi vào 10</b> và <b>Sách Tổng Ôn Toán 9 (Tập 1 &amp; Tập 2)</b> — chuyển trang không cần đăng nhập lại.
+        </div>
+
+        <div style="text-align: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.875rem;">
           <a href="/parent/lookup.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">
             👨‍👩‍👧 Phụ huynh tra cứu tiến độ học tập &rarr;
           </a>
@@ -138,9 +142,12 @@
     document.addEventListener('DOMContentLoaded', () => {
       updateLoginThemeTexts(getCurrentTheme());
     });
-    // Kiểm tra thông báo phiên hết hạn từ URL
-    if (new URLSearchParams(window.location.search).get('expired')) {
+    // Kiểm tra thông báo phiên hết hạn hoặc lỗi SSO từ URL
+    const urlP = new URLSearchParams(window.location.search);
+    if (urlP.get('expired')) {
       showToast('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 'warning');
+    } else if (urlP.get('sso_err')) {
+      showToast('Phiên đăng nhập liên thông đã hết hạn. Vui lòng đăng nhập lại.', 'warning');
     }
 
     const form = document.getElementById('login-form');
