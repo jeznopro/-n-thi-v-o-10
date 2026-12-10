@@ -697,13 +697,30 @@ async function importStudents(req, res, next) {
       });
     }
 
+    await ensureUserProfileColumns();
     let successCount = 0;
+    let updatedCount = 0;
     let skippedCount = 0;
-    const errors = [];
 
     const insertUserStmt = db.prepare(`
-      INSERT INTO users (username, password_hash, full_name, role, status, must_change_password)
-      VALUES (?, ?, ?, 'student', 'active', 0)
+      INSERT INTO users (
+        username, password_hash, full_name, role, status, must_change_password,
+        phone, school, birth_year, parent_name, parent_phone, target_school, notes
+      )
+      VALUES (?, ?, ?, 'student', 'active', 0, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const updateProfileStmt = db.prepare(`
+      UPDATE users
+      SET phone = COALESCE(?, phone),
+          school = COALESCE(?, school),
+          birth_year = COALESCE(?, birth_year),
+          parent_name = COALESCE(?, parent_name),
+          parent_phone = COALESCE(?, parent_phone),
+          target_school = COALESCE(?, target_school),
+          notes = COALESCE(?, notes),
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
     `);
 
     const findClassStmt = db.prepare('SELECT id FROM classes WHERE code = ? OR name = ?');
@@ -714,15 +731,35 @@ async function importStudents(req, res, next) {
         const normUsername = item.username.trim().toLowerCase();
         const existing = await db.prepare('SELECT id FROM users WHERE username = ?').get(normUsername);
 
+        const pPhone = cleanOptField(item.phone, 30);
+        const pSchool = cleanOptField(item.school, 120);
+        const pBirthYear = cleanOptField(item.birth_year, 10);
+        const pParentName = cleanOptField(item.parent_name, 100);
+        const pParentPhone = cleanOptField(item.parent_phone, 30);
+        const pTargetSchool = cleanOptField(item.target_school, 120);
+        const pNotes = cleanOptField(item.notes, 500);
+        const hasAnyProfile = Boolean(pPhone || pSchool || pBirthYear || pParentName || pParentPhone || pTargetSchool || pNotes);
+
         let studentId = null;
 
         if (existing) {
           studentId = existing.id;
-          skippedCount++;
+          if (hasAnyProfile) {
+            await updateProfileStmt.run(
+              pPhone, pSchool, pBirthYear, pParentName, pParentPhone, pTargetSchool, pNotes,
+              studentId
+            );
+            updatedCount++;
+          } else {
+            skippedCount++;
+          }
         } else {
           const rawPwd = item.password || 'Hocsinh@123';
           const pwdHash = bcrypt.hashSync(rawPwd, 10);
-          const res = await insertUserStmt.run(normUsername, pwdHash, item.full_name);
+          const res = await insertUserStmt.run(
+            normUsername, pwdHash, item.full_name,
+            pPhone, pSchool, pBirthYear, pParentName, pParentPhone, pTargetSchool, pNotes
+          );
           studentId = res.lastInsertRowid;
           successCount++;
         }
@@ -744,13 +781,13 @@ async function importStudents(req, res, next) {
       action: 'IMPORT_STUDENTS',
       targetType: 'users',
       ipAddress: req.ip,
-      details: { total: students.length, added: successCount, skipped: skippedCount }
+      details: { total: students.length, added: successCount, updated: updatedCount, skipped: skippedCount }
     });
 
     return res.json({
       success: true,
-      message: `Nhập dữ liệu hoàn tất: Đã thêm mới ${successCount} học sinh, bỏ qua ${skippedCount} tài khoản đã tồn tại.`,
-      stats: { total: students.length, added: successCount, skipped: skippedCount }
+      message: `Nhập dữ liệu hoàn tất: Thêm mới ${successCount} HS${updatedCount ? `, cập nhật hồ sơ ${updatedCount} HS` : ''}, bỏ qua ${skippedCount} tài khoản đã tồn tại.`,
+      stats: { total: students.length, added: successCount, updated: updatedCount, skipped: skippedCount }
     });
   } catch (error) {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {

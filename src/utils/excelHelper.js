@@ -1,9 +1,20 @@
 const ExcelJS = require('exceljs');
 
+function cellToStr(cell) {
+  if (!cell || cell.value === null || cell.value === undefined) return '';
+  const v = cell.value;
+  if (typeof v === 'object') {
+    if (v.text !== undefined) return String(v.text).trim();
+    if (Array.isArray(v.richText)) return v.richText.map(r => r.text || '').join('').trim();
+    if (v.result !== undefined) return String(v.result).trim();
+  }
+  return String(v).trim();
+}
+
 /**
- * Đọc danh sách học sinh từ file Excel hoặc CSV
- * @param {string} filePath Đường dẫn file
- * @returns {Promise<Array<{full_name: string, username: string, password?: string, class_code?: string}>>}
+ * Đọc danh sách học sinh từ file Excel hoặc CSV (hỗ trợ cả mẫu 4 cột cũ và mẫu 11 cột đầy đủ hồ sơ)
+ * @param {string|Buffer} fileInput Đường dẫn file hoặc Buffer
+ * @returns {Promise<Array<Object>>}
  */
 async function parseStudentsFromExcel(fileInput, originalName = '') {
   const workbook = new ExcelJS.Workbook();
@@ -29,21 +40,38 @@ async function parseStudentsFromExcel(fileInput, originalName = '') {
   }
 
   const students = [];
-  // Giả định dòng 1 là tiêu đề: Họ và tên, Tên đăng nhập, Mật khẩu, Mã lớp
+  // Dòng 1 là tiêu đề:
+  // 1: Họ và tên | 2: Tên đăng nhập | 3: Mật khẩu | 4: Mã lớp
+  // 5: Năm sinh | 6: SĐT học sinh | 7: Trường THCS | 8: Mục tiêu cấp 3
+  // 9: Họ tên phụ huynh | 10: SĐT phụ huynh | 11: Ghi chú
   worksheet.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return; // Bỏ qua tiêu đề
 
-    const fullName = String(row.getCell(1).value || '').trim();
-    const username = String(row.getCell(2).value || '').trim();
-    const password = String(row.getCell(3).value || '').trim() || 'Hocsinh@123';
-    const classCode = String(row.getCell(4).value || '').trim();
+    const fullName = cellToStr(row.getCell(1));
+    const username = cellToStr(row.getCell(2));
+    const password = cellToStr(row.getCell(3)) || 'Hocsinh@123';
+    const classCode = cellToStr(row.getCell(4));
+    const birthYear = cellToStr(row.getCell(5)) || null;
+    const phone = cellToStr(row.getCell(6)) || null;
+    const school = cellToStr(row.getCell(7)) || null;
+    const targetSchool = cellToStr(row.getCell(8)) || null;
+    const parentName = cellToStr(row.getCell(9)) || null;
+    const parentPhone = cellToStr(row.getCell(10)) || null;
+    const notes = cellToStr(row.getCell(11)) || null;
 
     if (fullName && username) {
       students.push({
         full_name: fullName,
         username: username.toLowerCase(),
-        password: password,
-        class_code: classCode
+        password,
+        class_code: classCode,
+        birth_year: birthYear,
+        phone,
+        school,
+        target_school: targetSchool,
+        parent_name: parentName,
+        parent_phone: parentPhone,
+        notes
       });
     }
   });
@@ -52,7 +80,7 @@ async function parseStudentsFromExcel(fileInput, originalName = '') {
 }
 
 /**
- * Tạo file mẫu Excel để giáo viên nhập danh sách học sinh
+ * Tạo file mẫu Excel đầy đủ 11 cột (tương thích ngược với mẫu 4 cột cơ bản)
  * @returns {Promise<Buffer>}
  */
 async function generateStudentImportTemplate() {
@@ -60,25 +88,69 @@ async function generateStudentImportTemplate() {
   const worksheet = workbook.addWorksheet('DanhSachHocSinh');
 
   worksheet.columns = [
-    { header: 'Họ và tên (*)', key: 'full_name', width: 28 },
-    { header: 'Tên đăng nhập (*)', key: 'username', width: 22 },
-    { header: 'Mật khẩu (mặc định Hocsinh@123 nếu để trống)', key: 'password', width: 35 },
-    { header: 'Mã lớp (VD: TOAN9A)', key: 'class_code', width: 20 }
+    { header: 'Họ và tên (*)', key: 'full_name', width: 26 },
+    { header: 'Tên đăng nhập (*)', key: 'username', width: 20 },
+    { header: 'Mật khẩu (mặc định Hocsinh@123)', key: 'password', width: 28 },
+    { header: 'Mã lớp (VD: TOAN9A)', key: 'class_code', width: 18 },
+    { header: 'Năm sinh', key: 'birth_year', width: 12 },
+    { header: 'SĐT học sinh', key: 'phone', width: 16 },
+    { header: 'Trường THCS', key: 'school', width: 24 },
+    { header: 'Mục tiêu trường cấp 3', key: 'target_school', width: 24 },
+    { header: 'Họ tên phụ huynh', key: 'parent_name', width: 24 },
+    { header: 'SĐT phụ huynh', key: 'parent_phone', width: 16 },
+    { header: 'Ghi chú giáo viên', key: 'notes', width: 28 }
   ];
 
   // Dữ liệu mẫu minh họa
-  worksheet.addRow({ full_name: 'Trần Văn Bình', username: 'hs_tranvanb', password: 'Hocsinh@123', class_code: 'TOAN9A' });
-  worksheet.addRow({ full_name: 'Lê Thị Cúc', username: 'hs_lethic', password: 'Hocsinh@123', class_code: 'TOAN9A' });
-  worksheet.addRow({ full_name: 'Phạm Văn Dũng', username: 'hs_phamvand', password: 'Hocsinh@123', class_code: 'TOAN9A' });
+  worksheet.addRow({
+    full_name: 'Trần Văn Bình',
+    username: 'hs_tranvanb',
+    password: 'Hocsinh@123',
+    class_code: 'TOAN9A',
+    birth_year: '2011',
+    phone: '0912345678',
+    school: 'THCS Chu Văn An',
+    target_school: 'THPT Chu Văn An',
+    parent_name: 'Trần Văn An',
+    parent_phone: '0987654321',
+    notes: 'Học tốt Đại số, cần ôn Hình tròn'
+  });
+  worksheet.addRow({
+    full_name: 'Lê Thị Cúc',
+    username: 'hs_lethic',
+    password: 'Hocsinh@123',
+    class_code: 'TOAN9A',
+    birth_year: '2011',
+    phone: '',
+    school: 'THCS Nguyễn Trường Tộ',
+    target_school: 'THPT Yên Hòa',
+    parent_name: 'Nguyễn Thị Mai',
+    parent_phone: '0901234567',
+    notes: ''
+  });
+  worksheet.addRow({
+    full_name: 'Phạm Văn Dũng',
+    username: 'hs_phamvand',
+    password: '',
+    class_code: 'TOAN9A',
+    birth_year: '',
+    phone: '',
+    school: '',
+    target_school: '',
+    parent_name: '',
+    parent_phone: '',
+    notes: ''
+  });
 
   // Định dạng hàng tiêu đề
   worksheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
   worksheet.getRow(1).fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FF1E40AF' } // Xanh dương đậm
+    fgColor: { argb: 'FF556B2F' }
   };
   worksheet.getRow(1).alignment = { vertical: 'middle', horizontal: 'center' };
+  worksheet.getRow(1).height = 26;
 
   return await workbook.xlsx.writeBuffer();
 }
